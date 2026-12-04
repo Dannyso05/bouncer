@@ -1,4 +1,5 @@
 # Each sample and what bouncer should decide. 'ok' means pass through.
+# Samples named real-* come from real Firecrawl runs (trimmed).
 bad/akamai-denied.html:
   expect: blocked
   status: 200
@@ -63,6 +64,25 @@ bad/rate-limit.txt:
   expect: rate_limited
   status: 200
   url: https://api.example.io/v1/items
+bad/real-animixplay-goodbye.md:
+  expect: gone
+  status: 200
+  url: https://animixplay.to/
+bad/real-gree-access-denied-ja.md:
+  expect: blocked
+  final_url: https://dra-collection.net/agk/web/sessionerror.php?errorcode=90007
+  status: 200
+  url: http://dc.gree-pf.net/
+bad/real-parked-related-searches.md:
+  expect: parked
+  final_url: http://ww547.parked-example.net/
+  status: 200
+  url: https://parked-example.net/
+bad/real-site-closed-copyright.md:
+  expect: gone
+  final_url: https://coda-cj.jp/closed.html?from=battwo.com
+  status: 200
+  url: https://battwo.com/
 bad/recaptcha.html:
   expect: captcha
   status: 200
@@ -103,6 +123,20 @@ good/readme-mentions-js.md:
   expect: ok
   status: 200
   url: https://github.com/example/app
+good/real-ao3-status-notice.md:
+  expect: ok
+  status: 200
+  url: https://archiveofourown.org/
+good/real-livedoor-about.md:
+  expect: ok
+  status: 200
+  url: http://blog.livedoor.jp/
+good/real-redirect-to-store.md:
+  expect: ok
+  final_url: https://www.amazon.com/deals?=&language=en_US&ref_=as_li_ss_tl
+  note: 'lands on another site: flagged "redirected" but not blocked'
+  status: 200
+  url: https://1stkissmanga.io/
 good/short-legit-answer.txt:
   expect: ok
   status: 200

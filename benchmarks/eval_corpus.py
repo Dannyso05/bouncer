@@ -23,7 +23,7 @@ def evaluate(corpus: Path = ROOT / "corpus"):
     rows = []
     for rel, meta in sorted(labels.items()):
         text = (corpus / rel).read_text(encoding="utf-8")
-        v = check(text, url=meta.get("url"), status_code=meta.get("status"))
+        v = check(text, url=meta.get("url"), final_url=meta.get("final_url"), status_code=meta.get("status"))
         got = "ok" if v.ok else v.category
         rows.append((rel, meta["expect"], got, v))
     return rows

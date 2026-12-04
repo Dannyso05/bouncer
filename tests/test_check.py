@@ -57,6 +57,22 @@ def test_specific_rule_beats_empty():
     assert any(f.category == "empty" for f in v.findings)
 
 
+def test_off_site_redirect_warns_but_does_not_block():
+    from bouncer.detectors.redirect import site
+    assert site("https://shop.example.co.uk/a") == "example.co.uk"
+    assert site("https://www.example.com/") == "example.com"
+    text = "A real store page with plenty of products and descriptions to read. " * 10
+    v = check(text, url="https://manga.example/", final_url="https://www.bigstore.example.com/deals")
+    assert v.ok and v.flagged and v.category == "redirected"
+    same = check(text, url="http://example.com/", final_url="https://www.example.com/home")
+    assert not same.flagged
+
+
+def test_cjk_access_denied():
+    assert check("ERROR GREEからのｱｸｾｽでないため､ ｱｸｾｽできません｡").category == "blocked"
+    assert check("접근이 거부되었습니다. 관리자에게 문의하세요.").category == "blocked"
+
+
 def test_hidden_elements_do_not_count_as_visible_text():
     from bouncer.text import visible_text
     html = ('<html><body><p>Shown</p><div style="display: none">' + "x" * 5000 +
