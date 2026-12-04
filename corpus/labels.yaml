@@ -1,5 +1,20 @@
 # Each sample and what bouncer should decide. 'ok' means pass through.
 # Samples named real-* come from real Firecrawl runs (trimmed).
+bad/access-denied-page.html:
+  expect: blocked
+  status: 200
+  url: https://shop.example.com/checkout
+bad/access-denied-sentence.txt:
+  expect: blocked
+  url: https://shop.example.com/item/9
+bad/access-denied-website.txt:
+  expect: blocked
+  status: 200
+  url: https://shop.example.com/cart
+bad/access-limited.txt:
+  expect: blocked
+  status: 200
+  url: https://forum.example.net/thread/4
 bad/akamai-denied.html:
   expect: blocked
   status: 200
@@ -32,6 +47,10 @@ bad/datadome.html:
   expect: captcha
   status: 200
   url: https://www.marketplace.example/s?q=lamp
+bad/denied-access.txt:
+  expect: blocked
+  status: 200
+  url: https://files.example.org/report.pdf
 bad/empty.txt:
   expect: empty
   status: 200
@@ -52,6 +71,10 @@ bad/login-wall.md:
   expect: login_wall
   status: 200
   url: https://community.example.com/thread/88
+bad/pardon-interruption.txt:
+  expect: blocked
+  status: 200
+  url: https://store.example.com/sale
 bad/paywall.md:
   expect: paywall
   status: 200
@@ -64,6 +87,14 @@ bad/rate-limit.txt:
   expect: rate_limited
   status: 200
   url: https://api.example.io/v1/items
+bad/request-blocked-sentence.txt:
+  expect: blocked
+  status: 200
+  url: https://api.example.io/v1/search
+bad/requested-resource-denied.txt:
+  expect: blocked
+  status: 200
+  url: https://cdn.example.net/asset/12
 bad/real-animixplay-goodbye.md:
   expect: gone
   status: 200
@@ -95,10 +126,26 @@ bad/spa-shell.html:
   expect: js_shell
   status: 200
   url: https://store.example.com/
+bad/url-rejected.txt:
+  expect: blocked
+  status: 200
+  url: https://app.example.com/admin
+bad/you-have-been-blocked.txt:
+  expect: blocked
+  status: 200
+  url: https://news.example.org/story
+good/access-code-sent.txt:
+  expect: ok
+  status: 200
+  url: https://tickets.example.com/booking/4401
 good/article-db.md:
   expect: ok
   status: 200
   url: https://blog.example.com/indexes
+good/article-quotes-block-page.md:
+  expect: ok
+  status: 200
+  url: https://security.example.com/how-to-read-a-block-page
 good/article-mentions-captcha.md:
   expect: ok
   status: 200
@@ -111,6 +158,10 @@ good/docs-with-login-nav.md:
   expect: ok
   status: 200
   url: https://docs.example.dev/api/auth
+good/motion-denied.txt:
+  expect: ok
+  status: 200
+  url: https://courts.example.gov/docket/2026-114
 good/news-with-turnstile-form.html:
   expect: ok
   status: 200
@@ -119,6 +170,10 @@ good/product-page.md:
   expect: ok
   status: 200
   url: https://store.example.com/p/desk-lamp
+good/reading-room-open.txt:
+  expect: ok
+  status: 200
+  url: https://library.example.edu/hours
 good/readme-mentions-js.md:
   expect: ok
   status: 200
@@ -141,3 +196,7 @@ good/short-legit-answer.txt:
   expect: ok
   status: 200
   url: https://api.example.io/v1/weather?city=Toronto
+good/tour-booked.txt:
+  expect: ok
+  status: 200
+  url: https://tours.example.com/bookings/940

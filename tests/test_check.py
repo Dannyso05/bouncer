@@ -73,6 +73,61 @@ def test_cjk_access_denied():
     assert check("접근이 거부되었습니다. 관리자에게 문의하세요.").category == "blocked"
 
 
+def test_access_denied_sentence_with_a_line_break_is_blocked():
+    v = check("Access to this page\nhas been denied.")
+    assert not v.ok and v.category == "blocked" and v.rule_id == "generic/access-denied"
+
+
+def test_kasada_style_sentence_blocks_instead_of_empty_warning():
+    # No status code. Emptiness still notices the page is short, but the
+    # access-denied rule is what blocks it.
+    v = check("Access to this page has been denied.")
+    assert not v.ok
+    assert v.category == "blocked"
+    assert v.rule_id == "generic/access-denied"
+    assert v.confidence >= 0.7
+    assert any(f.category == "empty" and f.confidence < 0.7 for f in v.findings)
+
+
+@pytest.mark.parametrize("text", [
+    "Access to this website has been denied.",
+    "Access to this page was denied.",
+    "Access to the requested resource has been denied.",
+    "You have been denied access to this page.",
+    "You've been denied access.",
+    "Your access to this site has been limited.",
+    "You have been blocked.",
+    "Your request has been blocked.",
+    "This request was blocked.",
+    "Pardon Our Interruption",
+    "The requested URL was rejected. Please consult with your administrator.",
+])
+def test_short_english_bot_block_pages(text):
+    v = check(text)
+    assert not v.ok and v.category == "blocked" and v.rule_id == "generic/access-denied"
+
+
+@pytest.mark.parametrize("text", [
+    "The motion has been denied. The court hears the revised filing on Monday morning.",
+    "You have been booked on the 9:40 tour. Meet at the west gate with your ticket.",
+    "Access to the reading room is open on weekdays. Bags stay at the desk.",
+    "Your access code has been sent. The gallery request was approved.",
+    "Too short.",
+])
+def test_short_legitimate_pages_are_not_blocked(text):
+    assert check(text).ok
+
+
+def test_long_article_quoting_block_sentence_is_not_blocked():
+    text = (
+        "Operators sometimes see access to this page has been denied. "
+        "The notes also mention that you have been blocked and that your request has been blocked. "
+    ) * 6
+    v = check(text)
+    assert len(text) > 300
+    assert v.ok and not v.flagged
+
+
 def test_hidden_elements_do_not_count_as_visible_text():
     from bouncer.text import visible_text
     html = ('<html><body><p>Shown</p><div style="display: none">' + "x" * 5000 +
