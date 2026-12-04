@@ -1,0 +1,9 @@
+id: generic/unusual-traffic
+category: blocked
+description: '"Unusual traffic from your network" block (Google and others)'
+confidence: 0.95
+max_length: 800
+match:
+  any:
+    - contains: "unusual traffic from your computer network"
+    - contains: "our systems have detected unusual traffic"

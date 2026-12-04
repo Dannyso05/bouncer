@@ -1,0 +1,94 @@
+"""Measure how much junk a scraping API returns for a list of URLs.
+
+This is the "measure first" experiment: feed it URLs sampled from a fixed
+source (not hand-picked), and it scrapes each one through Firecrawl, runs
+bouncer on the result, and prints the same report as `bouncer report`.
+
+    export FIRECRAWL_API_KEY=fc-...
+    python benchmarks/run_urls.py urls.txt --out runs/2026-12-05 --limit 500
+
+Each raw response is saved under --out so you can label misses and add them
+to corpus/. Costs one Firecrawl credit per URL. Uses only the standard library.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+import time
+import urllib.error
+import urllib.request
+from hashlib import sha1
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+
+import bouncer  # noqa: E402
+from bouncer.adapters.firecrawl import check_document  # noqa: E402
+from bouncer.report.cli import _load, _print_report, build_report  # noqa: E402
+
+API = "https://api.firecrawl.dev/v2/scrape"
+
+
+def scrape(url: str, key: str, timeout: float = 60.0) -> dict:
+    req = urllib.request.Request(
+        API,
+        data=json.dumps({"url": url, "formats": ["markdown"]}).encode(),
+        headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as e:
+        body = e.read().decode("utf-8", "replace")
+        return {"success": False, "http_status": e.code, "error": body[:500]}
+    except Exception as e:  # network errors: record and move on
+        return {"success": False, "error": repr(e)}
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("urls", type=Path, help="text file, one URL per line")
+    ap.add_argument("--out", type=Path, default=Path("runs") / time.strftime("%Y%m%d-%H%M%S"))
+    ap.add_argument("--limit", type=int, default=None)
+    ap.add_argument("--delay", type=float, default=0.5, help="seconds between calls")
+    args = ap.parse_args()
+
+    key = os.environ.get("FIRECRAWL_API_KEY")
+    if not key:
+        print("Set FIRECRAWL_API_KEY first.", file=sys.stderr)
+        return 2
+
+    urls = [u.strip() for u in args.urls.read_text().splitlines() if u.strip() and not u.startswith("#")]
+    urls = urls[: args.limit] if args.limit else urls
+    (args.out / "raw").mkdir(parents=True, exist_ok=True)
+    log = args.out / "bouncer.jsonl"
+    bouncer.configure(str(log))
+
+    errors = 0
+    for i, url in enumerate(urls, 1):
+        data = scrape(url, key)
+        name = sha1(url.encode()).hexdigest()[:12]
+        (args.out / "raw" / f"{name}.json").write_text(json.dumps({"url": url, "response": data}, ensure_ascii=False))
+        if not data.get("success"):
+            errors += 1
+            print(f"[{i}/{len(urls)}] API ERROR {url}: {str(data.get('error'))[:80]}")
+        else:
+            v = check_document(data)
+            print(f"[{i}/{len(urls)}] {v} {url}")
+        time.sleep(args.delay)
+
+    bouncer.configure(None)
+    print(f"\nAPI errors (not charged by Firecrawl, not in the report): {errors}\n")
+    if log.exists():
+        _print_report(build_report(_load(log), 0.00083, 3.0, 4.0))
+    print(f"\nRaw responses saved in {args.out / 'raw'}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

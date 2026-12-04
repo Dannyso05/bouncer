@@ -1,0 +1,9 @@
+id: generic/datadome
+category: captcha
+description: DataDome challenge page
+confidence: 0.95
+max_length: 600
+match:
+  any:
+    - contains: "captcha-delivery.com"
+    - contains: "geo.captcha-delivery"

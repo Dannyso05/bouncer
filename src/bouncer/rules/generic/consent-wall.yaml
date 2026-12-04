@@ -1,0 +1,13 @@
+id: generic/consent-wall
+category: consent
+description: Page is only a cookie / privacy consent wall
+confidence: 0.85
+max_length: 600
+match:
+  any:
+    - contains: "before you continue to google"
+    - contains: "we value your privacy"
+    - contains: "manage cookie preferences"
+    - contains: "this site uses cookies"
+  all:
+    - regex: "accept all|reject all|i agree|accept cookies"

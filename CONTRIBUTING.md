@@ -1,0 +1,35 @@
+# Contributing
+
+The most useful thing you can send is **a page Bouncer got wrong**.
+
+## Report a miss (no code)
+
+Open an issue with the template:
+
+- **Junk that got through**: the URL, what came back (paste the text or HTML; remove anything personal) and which scraper or API returned it.
+- **Good page that got blocked**: the URL and the `rule_id` from the verdict.
+
+## Add a rule
+
+1. Save a sample of the junk page to `corpus/bad/<name>.html` (or `.md`/`.txt`). Keep only what's needed; strip names, emails and long copyrighted text.
+2. Add it to `corpus/labels.yaml` with the category you expect.
+3. Add a rule file under `src/bouncer/rules/generic/` (common to many sites) or `src/bouncer/rules/sites/` (one site, with `url_contains`).
+4. Set `max_length` as low as the sample allows.
+5. Run:
+
+```bash
+pip install -e ".[dev]"
+pytest
+python benchmarks/eval_corpus.py --max-fp 0
+```
+
+A rule that blocks any good sample will not be merged. If you can, also add a good page that *almost* matches your rule (an article mentioning the same words) to `corpus/good/`.
+
+## Categories
+
+`http_error`, `rate_limited`, `blocked`, `captcha`, `login_wall`, `paywall`, `consent`, `js_shell`, `not_found`, `empty`.
+Need a new one? Open an issue first.
+
+## Code changes
+
+Keep the core dependency-free apart from PyYAML. Adapters must not import the tool they adapt.

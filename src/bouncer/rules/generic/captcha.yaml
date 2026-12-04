@@ -1,0 +1,16 @@
+id: generic/captcha
+category: captcha
+description: Generic CAPTCHA / human verification page
+confidence: 0.9
+max_length: 600
+match:
+  any:
+    - contains: "verify you are human"
+    - contains: "verify that you are human"
+    - contains: "are you a robot"
+    - contains: "i'm not a robot"
+    - contains: "complete the security check"
+    - contains: "g-recaptcha"
+    - contains: "h-captcha"
+    - contains: "cf-turnstile"
+    - contains: "please solve the captcha"

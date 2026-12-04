@@ -1,0 +1,150 @@
+"""Loading and matching YAML rules.
+
+A rule file looks like this:
+
+    id: generic/cloudflare-challenge
+    category: blocked
+    description: Cloudflare "checking your browser" interstitial
+    confidence: 0.95
+    max_length: 1500          # optional: only match if visible text is this short
+    url_contains: [example.com]   # optional: only for these sites
+    match:
+      any:                    # at least one must match
+        - contains: "just a moment..."
+        - regex: "attention required! \\| cloudflare"
+      all:                    # optional: every one must match
+        - contains: "cloudflare"
+
+Matching is case-insensitive and runs on the raw response (HTML or markdown).
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Iterable, List, Optional, Sequence, Union
+
+import yaml
+
+from .detectors import Response
+from .verdict import CATEGORIES, Finding
+
+BUILTIN_DIR = Path(__file__).parent / "rules"
+
+
+class RuleError(ValueError):
+    pass
+
+
+@dataclass(frozen=True)
+class _Cond:
+    contains: Optional[str] = None
+    regex: Optional[re.Pattern] = None
+
+    def test(self, haystack: str) -> bool:
+        if self.contains is not None:
+            return self.contains in haystack
+        return bool(self.regex.search(haystack))
+
+
+@dataclass(frozen=True)
+class Rule:
+    id: str
+    category: str
+    description: str
+    confidence: float
+    any: Sequence[_Cond]
+    all: Sequence[_Cond]
+    max_length: Optional[int]
+    url_contains: Sequence[str]
+    source: str
+
+    @property
+    def site_specific(self) -> bool:
+        return bool(self.url_contains)
+
+    def match(self, r: Response) -> Optional[Finding]:
+        if self.url_contains and not any(u in r.url_lower for u in self.url_contains):
+            return None
+        if self.max_length is not None and r.visible_len > self.max_length:
+            return None
+        hay = r.raw_lower
+        if self.any and not any(c.test(hay) for c in self.any):
+            return None
+        if self.all and not all(c.test(hay) for c in self.all):
+            return None
+        return Finding(self.category, self.description, self.confidence, self.id)
+
+
+def _cond(item, where: str) -> _Cond:
+    if not isinstance(item, dict) or len(item) != 1:
+        raise RuleError(f"{where}: each condition must be {{contains: ...}} or {{regex: ...}}")
+    (kind, value), = item.items()
+    if not isinstance(value, str) or not value:
+        raise RuleError(f"{where}: {kind} needs a non-empty string")
+    if kind == "contains":
+        return _Cond(contains=value.lower())
+    if kind == "regex":
+        try:
+            return _Cond(regex=re.compile(value, re.I))
+        except re.error as e:
+            raise RuleError(f"{where}: bad regex {value!r}: {e}") from e
+    raise RuleError(f"{where}: unknown condition {kind!r}")
+
+
+def parse_rule(data: dict, source: str = "<inline>") -> Rule:
+    if not isinstance(data, dict):
+        raise RuleError(f"{source}: rule must be a mapping")
+    for key in ("id", "category", "match"):
+        if key not in data:
+            raise RuleError(f"{source}: missing '{key}'")
+    if data["category"] not in CATEGORIES:
+        raise RuleError(f"{source}: unknown category {data['category']!r}; use one of {CATEGORIES}")
+    match = data["match"] or {}
+    any_ = [_cond(c, f"{source} match.any") for c in match.get("any", [])]
+    all_ = [_cond(c, f"{source} match.all") for c in match.get("all", [])]
+    if not any_ and not all_:
+        raise RuleError(f"{source}: match needs 'any' or 'all'")
+    conf = float(data.get("confidence", 0.9))
+    if not 0 < conf <= 1:
+        raise RuleError(f"{source}: confidence must be in (0, 1]")
+    urls = data.get("url_contains") or []
+    if isinstance(urls, str):
+        urls = [urls]
+    return Rule(
+        id=str(data["id"]),
+        category=data["category"],
+        description=str(data.get("description", data["id"])),
+        confidence=conf,
+        any=tuple(any_),
+        all=tuple(all_),
+        max_length=data.get("max_length"),
+        url_contains=tuple(u.lower() for u in urls),
+        source=source,
+    )
+
+
+def load_rules(paths: Iterable[Union[str, Path]] = ()) -> List[Rule]:
+    """Load the built-in rules plus any extra files or folders you pass."""
+    files: List[Path] = sorted(BUILTIN_DIR.rglob("*.yaml"))
+    for p in paths:
+        p = Path(p)
+        files.extend(sorted(p.rglob("*.yaml")) if p.is_dir() else [p])
+    rules, seen = [], set()
+    for f in files:
+        for doc in yaml.safe_load_all(f.read_text(encoding="utf-8")):
+            if doc is None:
+                continue
+            rule = parse_rule(doc, str(f))
+            if rule.id in seen:
+                raise RuleError(f"{f}: duplicate rule id {rule.id!r}")
+            seen.add(rule.id)
+            rules.append(rule)
+    # Site-specific rules are checked first; they know their site better.
+    rules.sort(key=lambda r: (not r.site_specific, -r.confidence))
+    return rules
+
+
+def detect(r: Response, rules: Sequence[Rule]) -> List[Finding]:
+    return [f for f in (rule.match(r) for rule in rules) if f]

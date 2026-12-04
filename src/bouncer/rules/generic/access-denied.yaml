@@ -1,0 +1,11 @@
+id: generic/access-denied
+category: blocked
+description: Short "access denied / forbidden / request blocked" page
+confidence: 0.85
+max_length: 300
+match:
+  any:
+    - contains: "access denied"
+    - contains: "403 forbidden"
+    - contains: "request blocked"
+    - contains: "request unsuccessful"

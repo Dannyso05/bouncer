@@ -1,0 +1,9 @@
+id: generic/akamai-access-denied
+category: blocked
+description: Akamai "Access Denied" edge block
+confidence: 0.95
+max_length: 800
+match:
+  all:
+    - contains: "access denied"
+    - regex: "you don'?t have permission to access"

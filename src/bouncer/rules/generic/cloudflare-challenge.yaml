@@ -1,0 +1,13 @@
+id: generic/cloudflare-challenge
+category: blocked
+description: Cloudflare "checking your browser" challenge page
+confidence: 0.97
+max_length: 600
+match:
+  any:
+    - contains: "checking your browser before accessing"
+    - contains: "cf-browser-verification"
+    - contains: "challenges.cloudflare.com"
+    - contains: "cf_chl_opt"
+    - contains: "enable javascript and cookies to continue"
+    - regex: "<title>\\s*just a moment\\.\\.\\.\\s*</title>"

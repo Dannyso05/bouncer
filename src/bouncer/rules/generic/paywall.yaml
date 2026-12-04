@@ -1,0 +1,11 @@
+id: generic/paywall
+category: paywall
+description: Subscription wall instead of the article
+confidence: 0.75
+max_length: 1200
+match:
+  any:
+    - contains: "subscribe to continue reading"
+    - contains: "this content is for subscribers"
+    - contains: "to continue reading, subscribe"
+    - contains: "you've reached your free article limit"

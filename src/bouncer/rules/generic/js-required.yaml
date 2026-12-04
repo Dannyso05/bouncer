@@ -1,0 +1,12 @@
+id: generic/js-required
+category: js_shell
+description: '"Please enable JavaScript" page with no real content'
+confidence: 0.9
+max_length: 400
+match:
+  any:
+    - contains: "you need to enable javascript to run this app"
+    - contains: "please enable javascript"
+    - contains: "javascript is disabled"
+    - contains: "this site requires javascript"
+    - contains: "javascript is required"

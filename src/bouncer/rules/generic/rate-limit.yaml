@@ -1,0 +1,10 @@
+id: generic/rate-limit
+category: rate_limited
+description: Rate-limit page returned as content
+confidence: 0.9
+max_length: 400
+match:
+  any:
+    - contains: "too many requests"
+    - contains: "rate limit exceeded"
+    - contains: "you have been rate limited"

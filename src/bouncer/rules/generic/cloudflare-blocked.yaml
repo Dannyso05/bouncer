@@ -1,0 +1,9 @@
+id: generic/cloudflare-blocked
+category: blocked
+description: Cloudflare "you have been blocked" page
+confidence: 0.97
+max_length: 800
+match:
+  any:
+    - contains: "sorry, you have been blocked"
+    - regex: "attention required! \\| cloudflare"

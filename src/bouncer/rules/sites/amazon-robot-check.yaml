@@ -1,0 +1,9 @@
+id: sites/amazon-robot-check
+category: captcha
+description: Amazon "Robot Check" page
+confidence: 0.98
+url_contains: [amazon.]
+match:
+  any:
+    - contains: "to discuss automated access to amazon data"
+    - contains: "enter the characters you see below"

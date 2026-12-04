@@ -1,0 +1,11 @@
+id: sites/linkedin-authwall
+category: login_wall
+description: LinkedIn authwall instead of the profile or post
+confidence: 0.95
+url_contains: [linkedin.com]
+max_length: 3000
+match:
+  any:
+    - contains: "authwall"
+    - contains: "join linkedin"
+    - contains: "sign in to see"

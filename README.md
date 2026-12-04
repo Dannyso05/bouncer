@@ -1,0 +1,137 @@
+# Bouncer
+
+**Stop junk web responses before they reach your LLM.**
+
+Scraping and search APIs often answer "200 OK" with a Cloudflare challenge, a CAPTCHA,
+a login wall, a cookie banner or an empty app shell. Your agent can't tell, so it pays
+to feed that page to an expensive model, then retries. Bouncer checks each response
+locally (about 40 µs for a typical page) and tells you whether it is worth reading.
+
+```python
+from bouncer import check
+
+v = check(page_text, url=url, status_code=status)
+if v.ok:
+    answer = llm(page_text)
+else:
+    print(v)   # BLOCK blocked (0.97): Cloudflare "checking your browser" challenge page
+```
+
+- **Local only.** Nothing leaves your machine. Logging is off by default and never stores page content.
+- **Rules are YAML.** Spot a new block page? Add one file. No code needed.
+- **Quiet when unsure.** Rules only fire on short pages, and low-confidence findings warn instead of block.
+
+## Install
+
+```bash
+pip install bouncer-ai        # name not final; see "Status" below
+```
+
+For now: `pip install -e .` from a clone.
+
+## Three ways to use it
+
+**1. Check text yourself** with `check()`. It returns a `Verdict`:
+
+| field | meaning |
+| --- | --- |
+| `ok` | pass it to the LLM? |
+| `flagged` | did anything match? (in `mode="warn"`, `ok` stays True) |
+| `category` | `blocked`, `captcha`, `login_wall`, `paywall`, `consent`, `js_shell`, `not_found`, `rate_limited`, `http_error`, `empty` |
+| `reason`, `confidence`, `rule_id` | why |
+
+**2. Guard a tool.** The agent gets a short note instead of the junk, so it stops retrying:
+
+```python
+from bouncer import guard
+
+@guard
+def fetch_page(url: str) -> str:
+    ...
+```
+
+**3. Use an adapter.**
+
+```python
+from bouncer.adapters.firecrawl import check_document
+v = check_document(firecrawl.scrape(url, formats=["markdown"]))
+
+from bouncer.adapters.tavily import filter_results
+kept, dropped = filter_results(tavily.search(q, include_raw_content=True))
+```
+
+## See what it costs you
+
+```python
+import bouncer
+bouncer.configure("bouncer.jsonl")    # or set BOUNCER_LOG=bouncer.jsonl
+```
+
+```bash
+bouncer report bouncer.jsonl --credit-price 0.00083 --llm-price 3.0
+```
+
+```
+Checked:  48,210
+Flagged:  6,920 (14.4%)   withheld from LLM: 6,610
+By category:
+  blocked          4,110
+  empty            1,870
+  login_wall         940
+Paid for junk (est.):     $5.74
+LLM tokens avoided (est.): 31,000,000  (~$93.00)
+```
+
+(Illustrative numbers. Run it on your own logs.)
+
+## Accuracy
+
+`python benchmarks/eval_corpus.py` scores Bouncer against the labeled samples in
+`corpus/`. CI fails if any good page gets blocked.
+
+Current corpus: 19 junk samples, 8 tricky good pages (articles that mention CAPTCHAs,
+pages with cookie banners or Turnstile forms). All pass. **That corpus is small and was
+written alongside the rules, so treat it as a smoke test, not a benchmark.** Real-world
+numbers come next: `benchmarks/run_urls.py` scrapes a URL list through Firecrawl and
+saves every response so misses can be labeled and added.
+
+## Writing a rule
+
+```yaml
+# src/bouncer/rules/generic/cloudflare-challenge.yaml
+id: generic/cloudflare-challenge
+category: blocked
+description: Cloudflare "checking your browser" challenge page
+confidence: 0.97
+max_length: 600          # only match pages with at most this much visible text
+match:
+  any:
+    - contains: "checking your browser before accessing"
+    - regex: "<title>\\s*just a moment\\.\\.\\.\\s*</title>"
+```
+
+`max_length` is what keeps false positives down: a long article that mentions
+"captcha" is not a CAPTCHA page. Site-only rules add `url_contains: [example.com]`
+and live in `rules/sites/`. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## How it decides
+
+1. Status code and known block headers (`cf-mitigated: challenge`)
+2. YAML rules, site-specific first
+3. App shells: script tags but almost no text
+4. Empty or near-empty text
+
+The first finding above `threshold` (default 0.7) sets the category. Everything found is in `verdict.findings`.
+
+## Status
+
+v0.1, early. Python only. Not yet on PyPI; the package name is not final.
+
+## Related projects
+
+- [is-antibot](https://github.com/microlinkhq/is-antibot) (MIT, JavaScript): detects 30+ anti-bot providers from a response. Bouncer overlaps on anti-bot pages and adds login walls, consent walls, soft 404s, app shells, agent tool guards and cost reports.
+- [Scrapfly Classify API](https://scrapfly.io/docs/scrape-api/classify) (paid): hosted block-page classification.
+
+## License
+
+MIT

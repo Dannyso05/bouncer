@@ -1,0 +1,109 @@
+# Each sample and what bouncer should decide. 'ok' means pass through.
+bad/akamai-denied.html:
+  expect: blocked
+  status: 200
+  url: https://www.retailer.example/p/1
+bad/amazon-robot.html:
+  expect: captcha
+  status: 200
+  url: https://www.amazon.com/dp/B000000
+bad/cloudflare-blocked.html:
+  expect: blocked
+  status: 200
+  url: https://news.example.org/a
+bad/cloudflare-challenge.html:
+  expect: blocked
+  status: 200
+  url: https://shop.example.com/item/42
+bad/cloudflare-markdown.md:
+  expect: blocked
+  status: 200
+  url: https://docs.example.dev/guide
+bad/consent-generic.md:
+  expect: consent
+  status: 200
+  url: https://travel.example.eu/hotels
+bad/consent-google.html:
+  expect: consent
+  status: 200
+  url: https://www.google.com/maps/place/x
+bad/datadome.html:
+  expect: captcha
+  status: 200
+  url: https://www.marketplace.example/s?q=lamp
+bad/empty.txt:
+  expect: empty
+  status: 200
+  url: https://example.com/empty
+bad/google-sorry.html:
+  expect: blocked
+  status: 200
+  url: https://www.google.com/search?q=x
+bad/js-required.html:
+  expect: js_shell
+  status: 200
+  url: https://app.example.com/dashboard
+bad/linkedin-authwall.html:
+  expect: login_wall
+  status: 200
+  url: https://www.linkedin.com/in/someone
+bad/login-wall.md:
+  expect: login_wall
+  status: 200
+  url: https://community.example.com/thread/88
+bad/paywall.md:
+  expect: paywall
+  status: 200
+  url: https://paper.example.com/2026/11/markets
+bad/perimeterx.md:
+  expect: captcha
+  status: 200
+  url: https://tickets.example.com/event/9
+bad/rate-limit.txt:
+  expect: rate_limited
+  status: 200
+  url: https://api.example.io/v1/items
+bad/recaptcha.html:
+  expect: captcha
+  status: 200
+  url: https://forum.example.net/t/123
+bad/soft-404.md:
+  expect: not_found
+  status: 200
+  url: https://blog.example.com/old-post
+bad/spa-shell.html:
+  expect: js_shell
+  status: 200
+  url: https://store.example.com/
+good/article-db.md:
+  expect: ok
+  status: 200
+  url: https://blog.example.com/indexes
+good/article-mentions-captcha.md:
+  expect: ok
+  status: 200
+  url: https://security.example.com/captcha-history
+good/article-with-cookie-banner.html:
+  expect: ok
+  status: 200
+  url: https://travel.example.eu/guides/lisbon
+good/docs-with-login-nav.md:
+  expect: ok
+  status: 200
+  url: https://docs.example.dev/api/auth
+good/news-with-turnstile-form.html:
+  expect: ok
+  status: 200
+  url: https://city.example.gov/news/snow-plan
+good/product-page.md:
+  expect: ok
+  status: 200
+  url: https://store.example.com/p/desk-lamp
+good/readme-mentions-js.md:
+  expect: ok
+  status: 200
+  url: https://github.com/example/app
+good/short-legit-answer.txt:
+  expect: ok
+  status: 200
+  url: https://api.example.io/v1/weather?city=Toronto
