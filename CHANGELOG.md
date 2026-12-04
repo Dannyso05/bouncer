@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.2.1] - 2026-12-04
+
+- 22 new labeled samples in the corpus, with the rules they needed.
+
 ## [Unreleased]
 
 - The secrets history scan skips GitHub's synthetic pull-request merge commit (`Merge <sha> into <sha>`). That commit is not on the branch; `actions/checkout` fetches it during pull_request runs and records the account that opened the PR.
