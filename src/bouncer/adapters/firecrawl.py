@@ -1,10 +1,10 @@
 """Firecrawl: check a scrape result (SDK object or raw API JSON).
 
-    from firecrawl import Firecrawl
-    from bouncer.adapters.firecrawl import check_document
+from firecrawl import Firecrawl
+from bouncer.adapters.firecrawl import check_document
 
-    doc = Firecrawl(api_key=...).scrape(url, formats=["markdown"])
-    v = check_document(doc)
+doc = Firecrawl(api_key=...).scrape(url, formats=["markdown"])
+v = check_document(doc)
 """
 
 from __future__ import annotations

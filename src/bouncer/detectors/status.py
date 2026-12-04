@@ -2,16 +2,16 @@
 
 from __future__ import annotations
 
-from typing import Optional
-
 from ..verdict import Finding
 from . import Response
 
 
-def detect(r: Response) -> Optional[Finding]:
+def detect(r: Response) -> Finding | None:
     # Cloudflare sets this header on challenge responses, whatever the status.
     if r.headers.get("cf-mitigated", "").lower() == "challenge":
-        return Finding("blocked", "Cloudflare challenge (cf-mitigated header)", 0.99, "status/cf-mitigated")
+        return Finding(
+            "blocked", "Cloudflare challenge (cf-mitigated header)", 0.99, "status/cf-mitigated"
+        )
 
     code = r.status_code
     if code is None or 200 <= code < 400:

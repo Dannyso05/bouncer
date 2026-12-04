@@ -31,7 +31,10 @@ PATTERNS = [
     ("Slack token", r"\bxox[abprs]-[A-Za-z0-9-]{10,}"),
     ("Private key", r"-----BEGIN [A-Z ]*PRIVATE KEY-----"),
     ("Bearer token", r"(?i)\bbearer\s+[A-Za-z0-9._~+/-]{20,}"),
-    ("Hard-coded secret", r"(?i)\b(api[_-]?key|secret|token|passw(or)?d)\s*[:=]\s*['\"][^'\"\s]{12,}['\"]"),
+    (
+        "Hard-coded secret",
+        r"(?i)\b(api[_-]?key|secret|token|passw(or)?d)\s*[:=]\s*['\"][^'\"\s]{12,}['\"]",
+    ),
     ("Firecrawl account URL", r"firecrawl\.dev/app/t/[A-Za-z0-9-]{6,}"),
     ("Email address", r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b"),
 ]
@@ -47,7 +50,11 @@ COMPILED = [(name, re.compile(rx)) for name, rx in PATTERNS]
 def allowlist() -> set:
     if not ALLOWLIST.exists():
         return set()
-    return {l.strip() for l in ALLOWLIST.read_text(encoding="utf-8").splitlines() if l.strip() and not l.startswith("#")}
+    return {
+        line.strip()
+        for line in ALLOWLIST.read_text(encoding="utf-8").splitlines()
+        if line.strip() and not line.startswith("#")
+    }
 
 
 def mask(s: str) -> str:
@@ -69,8 +76,15 @@ def scan_text(text: str, where: str, allowed: set) -> list:
 
 
 def git(*args: str) -> str:
-    return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, encoding="utf-8",
-                          errors="replace", check=True).stdout
+    return subprocess.run(
+        ["git", *args],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        check=True,
+    ).stdout
 
 
 def main() -> int:
@@ -83,14 +97,24 @@ def main() -> int:
     hits: list = []
 
     if args.history:
-        hits += scan_text(git("log", "--all", "-p", "--format=commit %H%n%an <%ae>%n%B"), "history", allowed)
+        hits += scan_text(
+            git("log", "--all", "-p", "--format=commit %H%n%an <%ae>%n%B"), "history", allowed
+        )
     else:
-        files = git("diff", "--cached", "--name-only", "--diff-filter=ACM") if args.staged else git("ls-files")
+        files = (
+            git("diff", "--cached", "--name-only", "--diff-filter=ACM")
+            if args.staged
+            else git("ls-files")
+        )
         for rel in filter(None, files.splitlines()):
             if Path(rel).suffix.lower() in SKIP_SUFFIXES or rel == ".secrets-allowlist":
                 continue
             try:
-                text = git("show", f":{rel}") if args.staged else (ROOT / rel).read_text(encoding="utf-8", errors="replace")
+                text = (
+                    git("show", f":{rel}")
+                    if args.staged
+                    else (ROOT / rel).read_text(encoding="utf-8", errors="replace")
+                )
             except (subprocess.CalledProcessError, OSError):
                 continue
             hits += scan_text(text, rel, allowed)
