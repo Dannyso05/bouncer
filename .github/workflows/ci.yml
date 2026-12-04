@@ -16,3 +16,6 @@ jobs:
       - run: pytest -q
       - name: No good page may be blocked
         run: python benchmarks/eval_corpus.py --max-fp 0
+      - name: Real-world pages from other open-source projects
+        if: matrix.python == '3.13'
+        run: python benchmarks/external.py --max-fp 0

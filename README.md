@@ -86,14 +86,28 @@ LLM tokens avoided (est.): 31,000,000  (~$93.00)
 
 ## Accuracy
 
-`python benchmarks/eval_corpus.py` scores Bouncer against the labeled samples in
-`corpus/`. CI fails if any good page gets blocked.
+**Real pages saved by other open-source projects** (`python benchmarks/external.py`):
 
-Current corpus: 19 junk samples, 8 tricky good pages (articles that mention CAPTCHAs,
-pages with cookie banners or Turnstile forms). All pass. **That corpus is small and was
-written alongside the rules, so treat it as a smoke test, not a benchmark.** Real-world
-numbers come next: `benchmarks/run_urls.py` scrapes a URL list through Firecrawl and
-saves every response so misses can be labeled and added.
+| set | source | result |
+| --- | --- | --- |
+| 22 real Cloudflare / Sucuri challenge, CAPTCHA and block pages (2015–2021) | test fixtures of three MIT-licensed cloudscraper ports | 22 caught (100%) |
+| 131 real web pages (news, blogs, docs, wikis) | Mozilla Readability's test pages (Apache-2.0) | 0 blocked (0%) |
+
+The script clones those repos into `.cache/` at run time; nothing from them is copied
+into this repo. Labels come from the source projects' file names. CI runs it and fails
+on any false positive.
+
+The first run of this benchmark caught only 14 of 22. Real Cloudflare pages park
+obfuscated JavaScript in hidden elements, which inflated the "visible text" length past
+the rules' limits. Bouncer now ignores `display:none`, `visibility:hidden` and `hidden`
+elements, and Cloudflare-only markup has its own rule.
+
+Limits: these block pages are old and all from one vendor family. Newer Cloudflare
+Turnstile pages, DataDome, PerimeterX, login walls and consent walls are covered only by
+the hand-written samples in `corpus/` (`python benchmarks/eval_corpus.py`: 19 junk,
+8 tricky good pages), which were written alongside the rules. `benchmarks/run_urls.py`
+scrapes a URL list through Firecrawl and saves every response so new misses can be
+labeled and added.
 
 ## Writing a rule
 

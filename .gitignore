@@ -8,3 +8,4 @@ build/
 runs/
 bouncer.jsonl
 .env
+.cache/

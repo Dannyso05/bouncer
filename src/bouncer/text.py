@@ -13,6 +13,10 @@ def looks_like_html(raw: str) -> bool:
     return len(_TAG_RE.findall(raw[:20000])) >= 2
 
 
+_HIDDEN_STYLE_RE = re.compile(r"display\s*:\s*none|visibility\s*:\s*hidden", re.I)
+_VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
+
+
 class _Visible(HTMLParser):
     _SKIP = {"script", "style", "noscript", "template", "svg", "head"}
 
@@ -21,19 +25,32 @@ class _Visible(HTMLParser):
         self.parts: list[str] = []
         self.scripts = 0
         self._skip_depth = 0
+        # Elements hidden with display:none / visibility:hidden / the hidden
+        # attribute. Anti-bot pages park obfuscated challenge code in these.
+        self._hidden_stack: list[str] = []
 
     def handle_starttag(self, tag, attrs):
-        if tag in self._SKIP:
-            self._skip_depth += 1
         if tag == "script":
             self.scripts += 1
+        if tag in _VOID:
+            return
+        if tag in self._SKIP:
+            self._skip_depth += 1
+        a = dict(attrs)
+        if self._hidden_stack or "hidden" in a or _HIDDEN_STYLE_RE.search(a.get("style") or ""):
+            self._hidden_stack.append(tag)
 
     def handle_endtag(self, tag):
         if tag in self._SKIP and self._skip_depth:
             self._skip_depth -= 1
+        if self._hidden_stack:
+            # pop back to the matching open tag; tolerate sloppy nesting
+            if tag in self._hidden_stack:
+                while self._hidden_stack and self._hidden_stack.pop() != tag:
+                    pass
 
     def handle_data(self, data):
-        if not self._skip_depth:
+        if not self._skip_depth and not self._hidden_stack:
             self.parts.append(data)
 
 

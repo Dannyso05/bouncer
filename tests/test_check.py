@@ -57,6 +57,15 @@ def test_specific_rule_beats_empty():
     assert any(f.category == "empty" for f in v.findings)
 
 
+def test_hidden_elements_do_not_count_as_visible_text():
+    from bouncer.text import visible_text
+    html = ('<html><body><p>Shown</p><div style="display: none">' + "x" * 5000 +
+            '<input type="hidden" value="1"><span>still hidden</span></div>'
+            '<div hidden>also hidden</div><p>Shown again</p></body></html>')
+    text, _ = visible_text(html)
+    assert text == "Shown Shown again"
+
+
 def test_long_page_mentioning_captcha_is_not_blocked():
     text = ("This article explains how CAPTCHA works and why sites ask you to verify you are human. " * 20)
     assert check(text).ok
