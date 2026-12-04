@@ -7,16 +7,19 @@ bouncer.configure("bouncer.jsonl")  # optional: log metadata for `bouncer report
 
 # 1. Check any text you fetched
 blocked = "<html><title>Just a moment...</title><body>Checking your browser before accessing shop.com</body></html>"
-article = "Sourdough starters are a mix of flour and water colonised by wild yeast and bacteria. " * 4
+article = (
+    "Sourdough starters are a mix of flour and water colonised by wild yeast and bacteria. " * 4
+)
 
 for page in (blocked, article):
     v = check(page, url="https://shop.example.com/item", source="demo")
-    print(v)                       # BLOCK blocked (0.97): Cloudflare ... / OK
+    print(v)  # BLOCK blocked (0.97): Cloudflare ... / OK
     if v.ok:
-        pass                       # send page to your LLM
+        pass  # send page to your LLM
 
 
-# 2. Guard a tool so junk never reaches the agent's context
+# 2. Guard a tool so junk never reaches the agent's context.
+#    Async tools are awaited. Firecrawl documents and search hits are checked too.
 @guard
 def fetch_page(url: str) -> str:
     return blocked  # pretend this called a scraper

@@ -7,6 +7,7 @@ A rule file looks like this:
     description: Cloudflare "checking your browser" interstitial
     confidence: 0.95
     max_length: 1500          # optional: only match if visible text is this short
+    unbounded: false          # optional: true skips the length cap
     url_contains: [example.com]   # optional: only for these sites
     match:
       any:                    # at least one must match
@@ -16,14 +17,16 @@ A rule file looks like this:
         - contains: "cloudflare"
 
 Matching is case-insensitive and runs on the raw response (HTML or markdown).
+Set unbounded only for a marker ordinary page text does not contain. An
+unbounded rule must not also set max_length.
 """
 
 from __future__ import annotations
 
 import re
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Iterable, List, Optional, Sequence, Union
 
 import yaml
 
@@ -39,12 +42,14 @@ class RuleError(ValueError):
 
 @dataclass(frozen=True)
 class _Cond:
-    contains: Optional[str] = None
-    regex: Optional[re.Pattern] = None
+    contains: str | None = None
+    regex: re.Pattern | None = None
 
     def test(self, haystack: str) -> bool:
         if self.contains is not None:
             return self.contains in haystack
+        # parse_rule always sets exactly one of contains or regex.
+        assert self.regex is not None
         return bool(self.regex.search(haystack))
 
 
@@ -56,7 +61,8 @@ class Rule:
     confidence: float
     any: Sequence[_Cond]
     all: Sequence[_Cond]
-    max_length: Optional[int]
+    max_length: int | None
+    unbounded: bool
     url_contains: Sequence[str]
     source: str
 
@@ -64,10 +70,10 @@ class Rule:
     def site_specific(self) -> bool:
         return bool(self.url_contains)
 
-    def match(self, r: Response) -> Optional[Finding]:
+    def match(self, r: Response) -> Finding | None:
         if self.url_contains and not any(u in r.url_lower for u in self.url_contains):
             return None
-        if self.max_length is not None and r.visible_len > self.max_length:
+        if not self.unbounded and self.max_length is not None and r.visible_len > self.max_length:
             return None
         hay = r.raw_lower
         if self.any and not any(c.test(hay) for c in self.any):
@@ -80,7 +86,7 @@ class Rule:
 def _cond(item, where: str) -> _Cond:
     if not isinstance(item, dict) or len(item) != 1:
         raise RuleError(f"{where}: each condition must be {{contains: ...}} or {{regex: ...}}")
-    (kind, value), = item.items()
+    ((kind, value),) = item.items()
     if not isinstance(value, str) or not value:
         raise RuleError(f"{where}: {kind} needs a non-empty string")
     if kind == "contains":
@@ -109,6 +115,11 @@ def parse_rule(data: dict, source: str = "<inline>") -> Rule:
     conf = float(data.get("confidence", 0.9))
     if not 0 < conf <= 1:
         raise RuleError(f"{source}: confidence must be in (0, 1]")
+    unbounded = data.get("unbounded", False)
+    if not isinstance(unbounded, bool):
+        raise RuleError(f"{source}: unbounded must be true or false")
+    if unbounded and data.get("max_length") is not None:
+        raise RuleError(f"{source}: an unbounded rule does not take max_length")
     urls = data.get("url_contains") or []
     if isinstance(urls, str):
         urls = [urls]
@@ -120,14 +131,15 @@ def parse_rule(data: dict, source: str = "<inline>") -> Rule:
         any=tuple(any_),
         all=tuple(all_),
         max_length=data.get("max_length"),
+        unbounded=unbounded,
         url_contains=tuple(u.lower() for u in urls),
         source=source,
     )
 
 
-def load_rules(paths: Iterable[Union[str, Path]] = ()) -> List[Rule]:
+def load_rules(paths: Iterable[str | Path] = ()) -> list[Rule]:
     """Load the built-in rules plus any extra files or folders you pass."""
-    files: List[Path] = sorted(BUILTIN_DIR.rglob("*.yaml"))
+    files: list[Path] = sorted(BUILTIN_DIR.rglob("*.yaml"))
     for p in paths:
         p = Path(p)
         files.extend(sorted(p.rglob("*.yaml")) if p.is_dir() else [p])
@@ -146,5 +158,5 @@ def load_rules(paths: Iterable[Union[str, Path]] = ()) -> List[Rule]:
     return rules
 
 
-def detect(r: Response, rules: Sequence[Rule]) -> List[Finding]:
+def detect(r: Response, rules: Sequence[Rule]) -> list[Finding]:
     return [f for f in (rule.match(r) for rule in rules) if f]

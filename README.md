@@ -1,11 +1,8 @@
 # Bouncer
 
-**Stop junk web responses before they reach your LLM.**
+Catch CAPTCHAs, login walls, and empty pages before they reach your LLM.
 
-Scraping and search APIs often answer "200 OK" with a Cloudflare challenge, a CAPTCHA,
-a login wall, a cookie banner or an empty app shell. Your agent can't tell, so it pays
-to feed that page to an expensive model, then retries. Bouncer checks each response
-locally (about 40 µs for a typical page) and tells you whether it is worth reading.
+[![Release](https://img.shields.io/github/v/release/JustinYu092/bouncer?style=flat-square&color=0d9488)](https://github.com/JustinYu092/bouncer/releases)　[Install](#get-started) · [Python API](#three-ways-to-use-it) · [Benchmarks](#accuracy)
 
 ```python
 from bouncer import check
@@ -17,13 +14,33 @@ else:
     print(v)   # BLOCK blocked (0.97): Cloudflare "checking your browser" challenge page
 ```
 
-- **Local only.** Nothing leaves your machine. Logging is off by default and never stores page content.
-- **Rules are YAML.** Spot a new block page? Add one file. No code needed.
-- **Quiet when unsure.** Rules only fire on short pages, and low-confidence findings warn instead of block.
+## Why Bouncer?
 
-## Get started: how will you use Bouncer?
+An HTTP `200 OK` does not guarantee useful content. A scraper or search API can return a Cloudflare challenge, CAPTCHA, login wall, cookie banner, or empty JavaScript app shell instead of the page you asked for. Passing that response to an LLM can waste tokens, obscure missing information, and trigger unnecessary retries.
 
-**Connect via MCP** (Claude Code, Cursor, Windsurf or any MCP client). Needs [uv](https://docs.astral.sh/uv/).
+**Bouncer is a lightweight, local quality gate between web retrieval and your AI application.** It checks responses before they reach the model (about 40 µs for a typical page), returns an explainable verdict, and lets your application decide whether to proceed.
+
+Bouncer detects unusable responses; it does not attempt to bypass access controls or solve CAPTCHAs.
+
+| Local by design | Extensible rules | Conservative detection |
+| :--- | :--- | :--- |
+| Checks run on your machine. Logging is off by default and never stores page content. | Add YAML rules for new block pages without writing code. | Phrase rules fire only on short pages. A vendor marker that cannot appear in normal text fires at any length. Low-confidence findings warn rather than block. |
+
+## Who is it for?
+
+- **AI agent developers:** validate web tool outputs before agents consume them.
+- **RAG and research pipelines:** identify unusable retrieval results before sending them to a model.
+- **Scraping and search integrations:** filter responses from Firecrawl, Tavily, or your own fetcher.
+- **Teams tracking LLM costs:** inspect flagged responses and estimate avoidable token usage with metadata-only logs.
+
+## Get started
+
+Choose the integration that fits your workflow.
+
+<details>
+<summary><strong>Connect via MCP</strong></summary>
+
+Claude Code, Cursor, Windsurf or any MCP client. Needs [uv](https://docs.astral.sh/uv/).
 
 ```bash
 claude mcp add bouncer -- uvx --from git+https://github.com/JustinYu092/bouncer --with mcp bouncer-mcp
@@ -38,41 +55,66 @@ Other clients, in their MCP config:
 
 Tools: `check_content` (check fetched HTML/markdown/text), `check_file` (check a saved page), `list_rules`.
 
-**Claude plugin** (two skills plus the MCP server):
+</details>
+
+<details>
+<summary><strong>Claude plugin</strong></summary>
+
+Two skills plus the MCP server:
 
 ```
 /plugin marketplace add JustinYu092/bouncer
 /plugin install bouncer@bouncer
 ```
 
-**Skills only** (Claude Code, Codex, Cursor and other agents that read skills):
+</details>
+
+<details>
+<summary><strong>Skills only</strong></summary>
+
+Claude Code, Codex, Cursor and other agents that read skills:
 
 ```bash
 npx skills add JustinYu092/bouncer
 ```
 
-**Command line**, no install:
+</details>
+
+<details>
+<summary><strong>Command line</strong></summary>
+
+No install required:
 
 ```bash
 uvx --from git+https://github.com/JustinYu092/bouncer bouncer check page.html --url https://example.com
 ```
 
-**Python library**:
+</details>
+
+<details>
+<summary><strong>Python library</strong></summary>
 
 ```bash
 pip install git+https://github.com/JustinYu092/bouncer
 ```
 
-**Your first prompt**
+</details>
+
+<details>
+<summary><strong>Your first prompt</strong></summary>
 
 ```
 Scrape these five URLs, check each page with Bouncer before reading it, and summarize only
 the real pages. List the ones Bouncer rejected and why.
 ```
 
+</details>
+
 ## Three ways to use it
 
-**1. Check text yourself** with `check()`. It returns a `Verdict`:
+### 1. Check text yourself
+
+Use `check()`. It returns a `Verdict`:
 
 | field | meaning |
 | --- | --- |
@@ -81,7 +123,9 @@ the real pages. List the ones Bouncer rejected and why.
 | `category` | `blocked`, `captcha`, `login_wall`, `paywall`, `consent`, `js_shell`, `not_found`, `rate_limited`, `http_error`, `empty` |
 | `reason`, `confidence`, `rule_id` | why |
 
-**2. Guard a tool.** The agent gets a short note instead of the junk, so it stops retrying:
+### 2. Guard a tool
+
+The agent gets a short note instead of the junk, so it stops retrying. Sync and async tools both work, with or without arguments (`@guard` or `@guard(mode="warn")`):
 
 ```python
 from bouncer import guard
@@ -89,9 +133,27 @@ from bouncer import guard
 @guard
 def fetch_page(url: str) -> str:
     ...
+
+@guard
+async def fetch_page_async(url: str) -> str:
+    ...
 ```
 
-**3. Use an adapter.**
+A string return is checked as-is; any other shape is returned unchanged by default.
+
+To also check structured results, opt in with `structured=True`: a Firecrawl-style document (`markdown` / `html` / `rawHtml`, dict or SDK object, including a `{"data": ...}` document or list) and a search response (`{"results": [...]}` or a list of hits or page strings) are then checked too. Good hits are kept; if every checked hit is junk, the note is returned instead of an empty list. It is off by default because it treats any item with a `content`, `text` or `body` string as a fetched page, which would drop short items from lists that aren't web pages (comments, chat messages).
+
+Or pass `content_getter=` to pull text out of a custom result. Return the text to check, or `None` to skip:
+
+```python
+@guard(content_getter=lambda page: page["payload"]["html"])
+def fetch_custom(url: str) -> dict:
+    ...
+```
+
+The URL used for site rules is the `url_arg` keyword (default `url`). Otherwise the first `http` URL among the positional arguments is used, then a keyword argument whose value is an `http` URL.
+
+### 3. Use an adapter
 
 ```python
 from bouncer.adapters.firecrawl import check_document
@@ -101,7 +163,9 @@ from bouncer.adapters.tavily import filter_results
 kept, dropped = filter_results(tavily.search(q, include_raw_content=True))
 ```
 
-## See what it costs you
+## Cost reporting
+
+Enable metadata-only logging to estimate wasted scraping credits and avoided LLM tokens.
 
 ```python
 import bouncer
@@ -127,6 +191,8 @@ LLM tokens avoided (est.): 31,000,000  (~$93.00)
 
 ## Accuracy
 
+> **External benchmark snapshot:** 22 / 22 challenge or block pages caught; 0 / 131 real content pages blocked. These results apply only to the tested fixtures, not all websites.
+
 **Real pages saved by other open-source projects** (`python benchmarks/external.py`):
 
 | set | source | result |
@@ -145,8 +211,8 @@ elements, and Cloudflare-only markup has its own rule.
 
 Limits: these block pages are old and all from one vendor family. Newer Cloudflare
 Turnstile pages, DataDome, PerimeterX, login walls and consent walls are covered only by
-the hand-written samples in `corpus/` (`python benchmarks/eval_corpus.py`: 19 junk,
-8 tricky good pages), which were written alongside the rules. `benchmarks/run_urls.py`
+the hand-written samples in `corpus/` (`python benchmarks/eval_corpus.py`: 38 junk,
+18 tricky good pages), which were written alongside the rules. `benchmarks/run_urls.py`
 scrapes a URL list through Firecrawl and saves every response so new misses can be
 labeled and added.
 
@@ -166,10 +232,30 @@ match:
 ```
 
 `max_length` is what keeps false positives down: a long article that mentions
-"captcha" is not a CAPTCHA page. Site-only rules add `url_contains: [example.com]`
-and live in `rules/sites/`. See [CONTRIBUTING.md](CONTRIBUTING.md).
+"captcha" is not a CAPTCHA page.
+
+`unbounded: true` matches at any length, and that rule leaves `max_length` out.
+Reserve it for a marker ordinary writing does not contain: Cloudflare's `cf-chl`
+token, a `/cdn-cgi/challenge-platform/` challenge script (not the `scripts/jsd`
+beacon real pages include), a `<title>` whose entire text is `Just a moment...`,
+DataDome's challenge host, PerimeterX's `px-captcha` widget, or Akamai's
+`errors.edgesuite.net` block page. A sentence that says "Just a moment..." or
+names Cloudflare stays on a length cap, or matches nothing.
+
+Site-only rules add `url_contains: [example.com]` and live in `rules/sites/`.
+See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## How it decides
+
+```mermaid
+flowchart LR
+    A[Web response] --> B{Bouncer}
+    B -->|Pass| C[LLM / Agent]
+    B -->|Block| D[Short verdict]
+    B -->|Warn| E[Content + finding]
+    classDef gate fill:#0f766e,stroke:#14b8a6,color:#fff
+    class B gate
+```
 
 1. Status code and known block headers (`cf-mitigated: challenge`)
 2. YAML rules, site-specific first
@@ -180,18 +266,14 @@ The first finding above `threshold` (default 0.7) sets the category. Everything 
 
 ## Status
 
-v0.1, early. Python only. Not yet on PyPI; the package name is not final.
+Early-stage project. Python only. Not yet on PyPI; the package name is not final.
 Install from a [release](https://github.com/JustinYu092/bouncer/releases) wheel or from git.
 
 Releases: pushing a `v*` tag publishes a GitHub release with the wheel and the Claude
 plugin attached. A patch release also goes out automatically once 20 new labeled
 samples land in `corpus/` (see `.github/workflows/auto-release.yml`).
 
-## Related projects
-
-- [is-antibot](https://github.com/microlinkhq/is-antibot) (MIT, JavaScript): detects 30+ anti-bot providers from a response. Bouncer overlaps on anti-bot pages and adds login walls, consent walls, soft 404s, app shells, agent tool guards and cost reports.
-- [Scrapfly Classify API](https://scrapfly.io/docs/scrape-api/classify) (paid): hosted block-page classification.
-
 ## License
 
-MIT
+[MIT](LICENSE).
+

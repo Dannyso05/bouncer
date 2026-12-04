@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from html.parser import HTMLParser
+from typing import ClassVar
 
 _TAG_RE = re.compile(r"<\s*(html|body|div|head|script|meta|p|span)\b", re.I)
 _MD_NOISE_RE = re.compile(r"!\[[^\]]*\]\([^)]*\)|\[([^\]]*)\]\([^)]*\)|[#*_>`|-]{1,}")
@@ -14,11 +15,25 @@ def looks_like_html(raw: str) -> bool:
 
 
 _HIDDEN_STYLE_RE = re.compile(r"display\s*:\s*none|visibility\s*:\s*hidden", re.I)
-_VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
+_VOID = {
+    "area",
+    "base",
+    "br",
+    "col",
+    "embed",
+    "hr",
+    "img",
+    "input",
+    "link",
+    "meta",
+    "source",
+    "track",
+    "wbr",
+}
 
 
 class _Visible(HTMLParser):
-    _SKIP = {"script", "style", "noscript", "template", "svg", "head"}
+    _SKIP: ClassVar[set[str]] = {"script", "style", "noscript", "template", "svg", "head"}
 
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
@@ -43,11 +58,10 @@ class _Visible(HTMLParser):
     def handle_endtag(self, tag):
         if tag in self._SKIP and self._skip_depth:
             self._skip_depth -= 1
-        if self._hidden_stack:
-            # pop back to the matching open tag; tolerate sloppy nesting
-            if tag in self._hidden_stack:
-                while self._hidden_stack and self._hidden_stack.pop() != tag:
-                    pass
+        # pop back to the matching open tag; tolerate sloppy nesting
+        if self._hidden_stack and tag in self._hidden_stack:
+            while self._hidden_stack and self._hidden_stack.pop() != tag:
+                pass
 
     def handle_data(self, data):
         if not self._skip_depth and not self._hidden_stack:
