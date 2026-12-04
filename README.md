@@ -263,11 +263,6 @@ Releases: pushing a `v*` tag publishes a GitHub release with the wheel and the C
 plugin attached. A patch release also goes out automatically once 20 new labeled
 samples land in `corpus/` (see `.github/workflows/auto-release.yml`).
 
-## Related projects
-
-- [is-antibot](https://github.com/microlinkhq/is-antibot) (MIT, JavaScript): detects 30+ anti-bot providers from a response. Bouncer overlaps on anti-bot pages and adds login walls, consent walls, soft 404s, app shells, agent tool guards and cost reports.
-- [Scrapfly Classify API](https://scrapfly.io/docs/scrape-api/classify) (paid): hosted block-page classification.
-
 ## License
 
 [MIT](LICENSE).
