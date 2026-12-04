@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+
+- Short English access-denied and bot-block pages are blocked. A page whose only text is "Access to this page has been denied." used to pass as `WARN empty (0.60)`: that wording is not the substring "access denied", and the emptiness score sits under the default 0.7 threshold. `generic/access-denied` now matches those short English wordings (and the same kind of "you have been blocked" / "request has been blocked" walls) without flagging a longer page that only quotes them.
+
 ## [0.2.0] - 2026-12-04
 
 - MCP server (`bouncer-mcp`): `check_content`, `check_file`, `list_rules`; one-line setup with `claude mcp add`
