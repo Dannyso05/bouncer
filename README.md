@@ -24,7 +24,7 @@ Bouncer detects unusable responses; it does not attempt to bypass access control
 
 | Local by design | Extensible rules | Conservative detection |
 | :--- | :--- | :--- |
-| Checks run on your machine. Logging is off by default and never stores page content. | Add YAML rules for new block pages without writing code. | Rules only fire on short pages; low-confidence findings warn rather than block. |
+| Checks run on your machine. Logging is off by default and never stores page content. | Add YAML rules for new block pages without writing code. | Phrase rules fire only on short pages. A vendor marker that cannot appear in normal text fires at any length. Low-confidence findings warn rather than block. |
 
 ## Who is it for?
 
@@ -211,8 +211,8 @@ elements, and Cloudflare-only markup has its own rule.
 
 Limits: these block pages are old and all from one vendor family. Newer Cloudflare
 Turnstile pages, DataDome, PerimeterX, login walls and consent walls are covered only by
-the hand-written samples in `corpus/` (`python benchmarks/eval_corpus.py`: 19 junk,
-8 tricky good pages), which were written alongside the rules. `benchmarks/run_urls.py`
+the hand-written samples in `corpus/` (`python benchmarks/eval_corpus.py`: 38 junk,
+18 tricky good pages), which were written alongside the rules. `benchmarks/run_urls.py`
 scrapes a URL list through Firecrawl and saves every response so new misses can be
 labeled and added.
 
@@ -232,8 +232,18 @@ match:
 ```
 
 `max_length` is what keeps false positives down: a long article that mentions
-"captcha" is not a CAPTCHA page. Site-only rules add `url_contains: [example.com]`
-and live in `rules/sites/`. See [CONTRIBUTING.md](CONTRIBUTING.md).
+"captcha" is not a CAPTCHA page.
+
+`unbounded: true` matches at any length, and that rule leaves `max_length` out.
+Reserve it for a marker ordinary writing does not contain: Cloudflare's `cf-chl`
+token, a `/cdn-cgi/challenge-platform/` challenge script (not the `scripts/jsd`
+beacon real pages include), a `<title>` whose entire text is `Just a moment...`,
+DataDome's challenge host, PerimeterX's `px-captcha` widget, or Akamai's
+`errors.edgesuite.net` block page. A sentence that says "Just a moment..." or
+names Cloudflare stays on a length cap, or matches nothing.
+
+Site-only rules add `url_contains: [example.com]` and live in `rules/sites/`.
+See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## How it decides
 
