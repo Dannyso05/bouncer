@@ -16,6 +16,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sys
 import time
 import urllib.error
@@ -45,9 +46,15 @@ def scrape(url: str, key: str, timeout: float = 60.0) -> dict:
             return json.loads(resp.read().decode("utf-8"))
     except urllib.error.HTTPError as e:
         body = e.read().decode("utf-8", "replace")
-        return {"success": False, "http_status": e.code, "error": body[:500]}
+        return {"success": False, "http_status": e.code, "error": _redact(body[:500], key)}
     except Exception as e:  # network errors: record and move on
-        return {"success": False, "error": repr(e)}
+        return {"success": False, "error": _redact(type(e).__name__ + ": " + str(e), key)}
+
+
+def _redact(text: str, key: str) -> str:
+    """Never let any part of the API key reach a log or a saved file."""
+    text = text.replace(key, "fc-***")
+    return re.sub(r"fc-\S+", "fc-***", text)
 
 
 def main() -> int:
@@ -58,9 +65,14 @@ def main() -> int:
     ap.add_argument("--delay", type=float, default=0.5, help="seconds between calls")
     args = ap.parse_args()
 
-    key = os.environ.get("FIRECRAWL_API_KEY")
+    key = (os.environ.get("FIRECRAWL_API_KEY") or "").strip()
     if not key:
         print("Set FIRECRAWL_API_KEY first.", file=sys.stderr)
+        return 2
+    if not re.fullmatch(r"fc-[A-Za-z0-9_-]+", key):
+        # A key pasted while a non-English input method was on comes through garbled.
+        print("FIRECRAWL_API_KEY doesn't look like a Firecrawl key (fc- followed by letters and digits).", file=sys.stderr)
+        print("Copy it again from the Firecrawl dashboard; nothing was sent.", file=sys.stderr)
         return 2
 
     urls = [u.strip() for u in args.urls.read_text().splitlines() if u.strip() and not u.startswith("#")]
@@ -74,7 +86,8 @@ def main() -> int:
     for i, url in enumerate(urls, 1):
         data = scrape(url, key)
         name = sha1(url.encode()).hexdigest()[:12]
-        (args.out / "raw" / f"{name}.json").write_text(json.dumps({"url": url, "response": data}, ensure_ascii=False))
+        (args.out / "raw" / f"{name}.json").write_text(
+            json.dumps({"url": url, "response": data}, ensure_ascii=False), encoding="utf-8")
         if not data.get("success"):
             errors += 1
             print(f"[{i}/{len(urls)}] API ERROR {url}: {str(data.get('error'))[:80]}")
