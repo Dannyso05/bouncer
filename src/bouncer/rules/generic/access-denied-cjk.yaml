@@ -1,0 +1,20 @@
+id: generic/access-denied-cjk
+category: blocked
+description: Access-denied page in Japanese, Chinese or Korean
+confidence: 0.88
+max_length: 600
+match:
+  any:
+    - contains: "アクセスできません"
+    - contains: "ｱｸｾｽできません"
+    - contains: "アクセスが拒否"
+    - contains: "アクセス拒否"
+    - contains: "访问被拒绝"
+    - contains: "拒绝访问"
+    - contains: "禁止访问"
+    - contains: "存取被拒"
+    - contains: "拒絕存取"
+    - contains: "접근이 거부"
+    - contains: "액세스가 거부"
+    - contains: "접근할 수 없습니다"
+    - contains: "접근 권한이 없습니다"

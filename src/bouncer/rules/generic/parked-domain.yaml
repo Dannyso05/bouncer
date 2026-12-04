@@ -1,0 +1,15 @@
+id: generic/parked-domain
+category: parked
+description: Parked domain (for-sale notice or ad links instead of a site)
+confidence: 0.9
+max_length: 1500
+match:
+  any:
+    - contains: "this domain may be for sale"
+    - contains: "this domain is for sale"
+    - contains: "buy this domain"
+    - contains: "the domain owner may be interested"
+    - contains: "parkingcrew"
+    - contains: "sedoparking"
+    - contains: "domain parking"
+    - regex: "^\\s*(<title>[^<]*</title>\\s*)?\\S+\\.[a-z]{2,}\\s+related searches"

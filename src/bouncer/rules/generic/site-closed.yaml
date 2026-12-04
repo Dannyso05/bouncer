@@ -1,0 +1,18 @@
+id: generic/site-closed
+category: gone
+description: The site says it has closed, shut down or been seized
+confidence: 0.9
+max_length: 1500
+match:
+  any:
+    - contains: "this website has been closed"
+    - contains: "this site has been closed"
+    - contains: "no longer exist in any form"
+    - contains: "this website no longer exists"
+    - contains: "this site no longer exists"
+    - contains: "this website has been shut down"
+    - contains: "this site has been shut down"
+    - contains: "this domain has been seized"
+    - contains: "this website has been seized"
+    - contains: "this site is permanently closed"
+    - regex: "<title>[^<]{0,60}\\bgoodbye\\.?\\s*</title>"

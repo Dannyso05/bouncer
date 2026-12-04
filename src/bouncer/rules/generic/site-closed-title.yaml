@@ -1,0 +1,9 @@
+id: generic/site-closed-title
+category: gone
+description: Page title says the site is closed or gone
+confidence: 0.92
+# A page's own title is a strong signal, so the length limit is loose.
+max_length: 20000
+match:
+  any:
+    - regex: "<title>[^<]{0,80}(website|site) has been (closed|shut down|seized)[^<]*</title>"
