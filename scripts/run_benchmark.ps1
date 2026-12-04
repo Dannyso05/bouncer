@@ -3,8 +3,8 @@
 #   powershell -ExecutionPolicy Bypass -File scripts\run_benchmark.ps1 -Limit 20
 #   powershell -ExecutionPolicy Bypass -File scripts\run_benchmark.ps1
 #
-# Sets up a virtual environment the first time, asks for your Firecrawl API key
-# (hidden while you type, never saved), scrapes the sampled URLs and writes the
+# Sets up a virtual environment the first time, reads your Firecrawl API key from
+# the clipboard (never printed or saved), scrapes the sampled URLs and writes the
 # results to runs\<timestamp>\ (summary.txt is the part to share).
 
 param(
@@ -29,15 +29,17 @@ $venvPy = ".venv\Scripts\python.exe"
 & $venvPy -m pip install -q --disable-pip-version-check -e .
 
 if (-not $env:FIRECRAWL_API_KEY) {
-    $secure = Read-Host "Paste your Firecrawl API key (fc-...), then press Enter" -AsSecureString
-    $bstr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
-    try { $env:FIRECRAWL_API_KEY = [Runtime.InteropServices.Marshal]::PtrToStringAuto($bstr) }
-    finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr) }
+    # Read the key from the clipboard: typing or pasting into a prompt can garble it
+    # when a Korean/Japanese/Chinese input method is on.
+    Read-Host "Copy your Firecrawl API key (fc-...) from the dashboard, then press Enter here" | Out-Null
+    $env:FIRECRAWL_API_KEY = ((Get-Clipboard -Raw) -as [string]).Trim()
 }
-if (-not $env:FIRECRAWL_API_KEY.StartsWith("fc-")) {
-    Write-Host "That doesn't look like a Firecrawl key (it should start with fc-)."
+if ($env:FIRECRAWL_API_KEY -notmatch '^fc-[A-Za-z0-9_-]+$') {
+    Write-Host "The clipboard doesn't hold a Firecrawl key (it should look like fc-abc123...). Copy it again and rerun."
+    $env:FIRECRAWL_API_KEY = $null
     exit 1
 }
+Write-Host "Key found (fc-***). Starting..."
 
 $runArgs = @("benchmarks\run_urls.py", $Urls)
 if ($Limit -gt 0) { $runArgs += @("--limit", $Limit) }
