@@ -19,9 +19,11 @@ classifiers = [
 
 [project.optional-dependencies]
 dev = ["pytest>=7"]
+mcp = ["mcp>=1.2"]
 
 [project.scripts]
 bouncer = "bouncer.report.cli:main"
+bouncer-mcp = "bouncer.mcp_server:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/bouncer"]
