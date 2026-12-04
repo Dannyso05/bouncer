@@ -60,6 +60,15 @@ from bouncer.adapters.tavily import filter_results
 kept, dropped = filter_results(tavily.search(q, include_raw_content=True))
 ```
 
+## Use it from Claude
+
+A Claude plugin in [`plugin/`](plugin/) adds two skills: one wires Bouncer into your agent and writes new rules, the other checks a saved page and tells you whether it's real content. In Claude Code:
+
+```
+/plugin marketplace add JustinYu092/bouncer
+/plugin install bouncer@bouncer
+```
+
 ## See what it costs you
 
 ```python

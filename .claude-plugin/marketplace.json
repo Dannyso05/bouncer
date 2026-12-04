@@ -1,0 +1,14 @@
+{
+  "name": "bouncer",
+  "owner": {
+    "name": "Justin Yu"
+  },
+  "description": "Bouncer: keep junk web responses out of AI agents.",
+  "plugins": [
+    {
+      "name": "bouncer",
+      "source": "./plugin",
+      "description": "Keep junk web responses out of your AI agent's context with the Bouncer library."
+    }
+  ]
+}

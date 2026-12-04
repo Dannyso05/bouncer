@@ -1,0 +1,10 @@
+{
+  "name": "bouncer",
+  "version": "0.1.0",
+  "description": "Keep junk web responses (Cloudflare challenges, CAPTCHAs, login walls, empty pages) out of your AI agent's context with the Bouncer library.",
+  "author": { "name": "Justin Yu" },
+  "homepage": "https://github.com/JustinYu092/bouncer",
+  "repository": "https://github.com/JustinYu092/bouncer",
+  "license": "MIT",
+  "keywords": ["agents", "scraping", "web", "firecrawl", "tavily", "captcha", "llm"]
+}
