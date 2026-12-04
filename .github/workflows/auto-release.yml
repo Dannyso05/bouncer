@@ -1,0 +1,72 @@
+name: Auto release
+# Releases a new patch version once enough new labeled data has landed on main.
+# Threshold: NEW_SAMPLES labeled samples in corpus/labels.yaml since the last release tag.
+on:
+  push:
+    branches: [main]
+    paths: ["corpus/**", "src/bouncer/rules/**"]
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Release now even if the threshold isn't met"
+        type: boolean
+        default: false
+
+env:
+  NEW_SAMPLES: 20
+
+permissions:
+  contents: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.bump.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - run: pip install pyyaml
+      - name: Count new samples since last release
+        id: count
+        run: |
+          LAST="$(git describe --tags --abbrev=0 --match 'v*' 2>/dev/null || echo none)"
+          NOW="$(python scripts/release_tools.py samples)"
+          THEN="$( [ "$LAST" = none ] && echo 0 || python scripts/release_tools.py samples-at "$LAST")"
+          NEW=$((NOW - THEN))
+          echo "last=$LAST now=$NOW then=$THEN new=$NEW threshold=$NEW_SAMPLES"
+          if [ "$NEW" -ge "$NEW_SAMPLES" ] || [ "${{ inputs.force }}" = "true" ]; then
+            echo "go=true" >> "$GITHUB_OUTPUT"
+          fi
+          echo "new=$NEW" >> "$GITHUB_OUTPUT"
+      - name: Bump version, update changelog, tag
+        id: bump
+        if: steps.count.outputs.go == 'true'
+        run: |
+          VER="$(python scripts/release_tools.py bump patch)"
+          python - "$VER" "${{ steps.count.outputs.new }}" <<'PY'
+          import pathlib, sys, datetime
+          ver, new = sys.argv[1], sys.argv[2]
+          p = pathlib.Path("CHANGELOG.md")
+          text = p.read_text()
+          entry = f"## [{ver}] - {datetime.date.today()}\n\n- {new} new labeled samples in the corpus, with the rules they needed.\n\n"
+          head, sep, rest = text.partition("\n## ")
+          p.write_text(head + "\n" + entry + (sep.lstrip("\n") + rest if sep else ""))
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "Release v$VER"
+          git tag "v$VER"
+          git push origin HEAD:main "v$VER"
+          echo "tag=v$VER" >> "$GITHUB_OUTPUT"
+
+  release:
+    needs: check
+    if: needs.check.outputs.tag != ''
+    uses: ./.github/workflows/release.yml
+    with:
+      tag: ${{ needs.check.outputs.tag }}

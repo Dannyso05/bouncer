@@ -1,0 +1,56 @@
+name: Release
+# Push a tag like v0.2.0 (or run "Auto release" below) to publish a GitHub release
+# with the Python package and the Claude plugin file attached.
+on:
+  push:
+    tags: ["v*"]
+  workflow_call:
+    inputs:
+      tag:
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Test
+        run: |
+          pip install -e ".[dev]" build
+          pytest -q
+          python benchmarks/eval_corpus.py --max-fp 0
+          python benchmarks/external.py --max-fp 0
+      - name: Check tag matches version
+        run: |
+          TAG="${{ inputs.tag || github.ref_name }}"
+          VER="$(python scripts/release_tools.py version)"
+          [ "$TAG" = "v$VER" ] || { echo "tag $TAG != version $VER"; exit 1; }
+      - name: Build
+        run: |
+          python -m build
+          (cd plugin && zip -qr ../dist/bouncer.plugin . -x '*.DS_Store')
+          ls -la dist
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${{ inputs.tag || github.ref_name }}"
+          python scripts/release_tools.py notes "${TAG#v}" > notes.md
+          {
+            echo
+            echo "Labeled samples in corpus: $(python scripts/release_tools.py samples)"
+            echo
+            echo '```'
+            python benchmarks/external.py | tail -2
+            echo '```'
+          } >> notes.md
+          gh release create "$TAG" dist/* --title "$TAG" --notes-file notes.md
