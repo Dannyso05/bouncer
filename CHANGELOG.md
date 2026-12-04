@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- httpx and requests adapters: `bouncer.adapters.httpx.check_response` and `bouncer.adapters.requests.check_response`. One call passes the status code, response headers, the URL you asked for and the final URL after redirects into `check()`. Sync and async httpx share one response type. Both clients are optional extras; pass the response object you already have.
 - `@guard` awaits async tools and checks the value they return. `@guard` and `@guard(...)` both work, and the wrapped signature is preserved.
 - `@guard(structured=True)` checks Firecrawl-style documents and search-hit lists (opt-in; other non-string results pass through unchanged by default). `content_getter=` extracts text from a custom shape (`None` skips the check).
 - URL detection also looks past the first positional argument and at other keyword arguments.
