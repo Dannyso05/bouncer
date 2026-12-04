@@ -30,6 +30,17 @@ A rule that blocks any good sample will not be merged. If you can, also add a go
 `http_error`, `rate_limited`, `blocked`, `captcha`, `login_wall`, `paywall`, `consent`, `js_shell`, `not_found`, `empty`.
 Need a new one? Open an issue first.
 
+## Secrets and personal data
+
+Never commit API keys, tokens, scraped raw responses (`runs/`) or anyone's personal details.
+Turn on the pre-commit check once per clone:
+
+```bash
+git config core.hooksPath scripts/hooks
+```
+
+CI runs the same scan over every file and every commit, and GitHub push protection is on.
+
 ## Code changes
 
 Keep the core dependency-free apart from PyYAML. Adapters must not import the tool they adapt.
