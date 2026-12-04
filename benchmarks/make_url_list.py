@@ -43,20 +43,49 @@ ADULT = re.compile(
     r"milf|boobs|adult|18\+|jav|rule34|e-hentai|nhentai|pussy|tits|fuck|slut|cumshot|blowjob|anal|bdsm|fetish|lesbian|gay(?!ming)|18comic|doujin|manhwa18|doublelist|hookup|bokep|jilbab|hentai|ecchi",
     re.I,
 )
-ACCOUNT_SUBDOMAIN = re.compile(r"^(login|signin|account|accounts|auth|sso|id|my|mail|webmail|portal|secure)\.", re.I)
+ACCOUNT_SUBDOMAIN = re.compile(
+    r"^(login|signin|account|accounts|auth|sso|id|my|mail|webmail|portal|secure)\.", re.I
+)
 NEEDS_ACCOUNT = {
-    "facebook.com", "instagram.com", "linkedin.com", "x.com", "twitter.com", "tiktok.com",
-    "snapchat.com", "whatsapp.com", "messenger.com", "discord.com", "slack.com",
-    "web.telegram.org", "outlook.live.com", "mail.google.com", "chatgpt.com", "claude.ai",
+    "facebook.com",
+    "instagram.com",
+    "linkedin.com",
+    "x.com",
+    "twitter.com",
+    "tiktok.com",
+    "snapchat.com",
+    "whatsapp.com",
+    "messenger.com",
+    "discord.com",
+    "slack.com",
+    "web.telegram.org",
+    "outlook.live.com",
+    "mail.google.com",
+    "chatgpt.com",
+    "claude.ai",
 }
 
 
 def fetch() -> Path:
     if not (CACHE / FILE).exists():
         CACHE.parent.mkdir(parents=True, exist_ok=True)
-        subprocess.run(["git", "clone", "-q", "--depth", "1", "--filter=blob:none", "--sparse",
-                        REPO, str(CACHE)], check=True)
-        subprocess.run(["git", "-C", str(CACHE), "sparse-checkout", "set", "--no-cone", "/" + FILE], check=True)
+        subprocess.run(
+            [
+                "git",
+                "clone",
+                "-q",
+                "--depth",
+                "1",
+                "--filter=blob:none",
+                "--sparse",
+                REPO,
+                str(CACHE),
+            ],
+            check=True,
+        )
+        subprocess.run(
+            ["git", "-C", str(CACHE), "sparse-checkout", "set", "--no-cone", "/" + FILE], check=True
+        )
     return CACHE / FILE
 
 
@@ -64,9 +93,24 @@ def fetch_blocklist() -> set:
     path = BLOCK_CACHE / "porn.txt"
     if not path.exists():
         BLOCK_CACHE.parent.mkdir(parents=True, exist_ok=True)
-        subprocess.run(["git", "clone", "-q", "--depth", "1", "--filter=blob:none", "--sparse",
-                        BLOCK_REPO, str(BLOCK_CACHE)], check=True)
-        subprocess.run(["git", "-C", str(BLOCK_CACHE), "sparse-checkout", "set", "--no-cone", "/porn.txt"], check=True)
+        subprocess.run(
+            [
+                "git",
+                "clone",
+                "-q",
+                "--depth",
+                "1",
+                "--filter=blob:none",
+                "--sparse",
+                BLOCK_REPO,
+                str(BLOCK_CACHE),
+            ],
+            check=True,
+        )
+        subprocess.run(
+            ["git", "-C", str(BLOCK_CACHE), "sparse-checkout", "set", "--no-cone", "/porn.txt"],
+            check=True,
+        )
     hosts = set()
     with path.open(encoding="utf-8", errors="replace") as f:
         for line in f:

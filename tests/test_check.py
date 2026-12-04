@@ -3,11 +3,13 @@ import json
 import pytest
 
 import bouncer
-from bouncer import check, parse_rule, RuleError
+from bouncer import RuleError, check, parse_rule
 
 
 def test_clean_text_passes():
-    v = check("A normal paragraph about gardening, soil, water and the light tomatoes need to grow well.")
+    v = check(
+        "A normal paragraph about gardening, soil, water and the light tomatoes need to grow well."
+    )
     assert v.ok and not v.flagged and v.category is None
     assert str(v) == "OK"
 
@@ -59,10 +61,13 @@ def test_specific_rule_beats_empty():
 
 def test_off_site_redirect_warns_but_does_not_block():
     from bouncer.detectors.redirect import site
+
     assert site("https://shop.example.co.uk/a") == "example.co.uk"
     assert site("https://www.example.com/") == "example.com"
     text = "A real store page with plenty of products and descriptions to read. " * 10
-    v = check(text, url="https://manga.example/", final_url="https://www.bigstore.example.com/deals")
+    v = check(
+        text, url="https://manga.example/", final_url="https://www.bigstore.example.com/deals"
+    )
     assert v.ok and v.flagged and v.category == "redirected"
     same = check(text, url="http://example.com/", final_url="https://www.example.com/home")
     assert not same.flagged
@@ -75,15 +80,22 @@ def test_cjk_access_denied():
 
 def test_hidden_elements_do_not_count_as_visible_text():
     from bouncer.text import visible_text
-    html = ('<html><body><p>Shown</p><div style="display: none">' + "x" * 5000 +
-            '<input type="hidden" value="1"><span>still hidden</span></div>'
-            '<div hidden>also hidden</div><p>Shown again</p></body></html>')
+
+    html = (
+        '<html><body><p>Shown</p><div style="display: none">'
+        + "x" * 5000
+        + '<input type="hidden" value="1"><span>still hidden</span></div>'
+        "<div hidden>also hidden</div><p>Shown again</p></body></html>"
+    )
     text, _ = visible_text(html)
     assert text == "Shown Shown again"
 
 
 def test_long_page_mentioning_captcha_is_not_blocked():
-    text = ("This article explains how CAPTCHA works and why sites ask you to verify you are human. " * 20)
+    text = (
+        "This article explains how CAPTCHA works and why sites ask you to verify you are human. "
+        * 20
+    )
     assert check(text).ok
 
 
@@ -94,23 +106,28 @@ def test_site_rule_only_applies_to_its_site():
 
 
 def test_custom_rules():
-    rule = parse_rule({
-        "id": "custom/maintenance",
-        "category": "http_error",
-        "max_length": 300,
-        "match": {"any": [{"contains": "down for maintenance"}]},
-    })
+    rule = parse_rule(
+        {
+            "id": "custom/maintenance",
+            "category": "http_error",
+            "max_length": 300,
+            "match": {"any": [{"contains": "down for maintenance"}]},
+        }
+    )
     v = check("We are down for maintenance. Back soon, thanks for your patience!", rules=[rule])
     assert not v.ok and v.rule_id == "custom/maintenance"
 
 
-@pytest.mark.parametrize("bad", [
-    {"id": "x", "category": "nope", "match": {"any": [{"contains": "a"}]}},
-    {"id": "x", "category": "blocked", "match": {}},
-    {"id": "x", "category": "blocked", "match": {"any": [{"regex": "("}]}},
-    {"id": "x", "category": "blocked", "match": {"any": [{"startswith": "a"}]}},
-    {"category": "blocked", "match": {"any": [{"contains": "a"}]}},
-])
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {"id": "x", "category": "nope", "match": {"any": [{"contains": "a"}]}},
+        {"id": "x", "category": "blocked", "match": {}},
+        {"id": "x", "category": "blocked", "match": {"any": [{"regex": "("}]}},
+        {"id": "x", "category": "blocked", "match": {"any": [{"startswith": "a"}]}},
+        {"category": "blocked", "match": {"any": [{"contains": "a"}]}},
+    ],
+)
 def test_invalid_rules_raise(bad):
     with pytest.raises(RuleError):
         parse_rule(bad)
@@ -133,7 +150,7 @@ def test_logging_writes_metadata_only(tmp_path):
         check("", url="https://example.com/b", source="test")
     finally:
         bouncer.configure(None)
-    rows = [json.loads(l) for l in log.read_text().splitlines()]
+    rows = [json.loads(line) for line in log.read_text().splitlines()]
     assert len(rows) == 2
     assert rows[1]["category"] == "empty" and rows[1]["domain"] == "example.com"
     assert "secret" not in log.read_text()

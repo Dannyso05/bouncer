@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import functools
-from typing import Any, Callable, Optional
+from collections.abc import Callable
+from typing import Any
 
 from ..core import check
 
@@ -16,9 +17,9 @@ def _default_message(v) -> str:
 
 
 def guard(
-    fn: Optional[Callable[..., Any]] = None,
+    fn: Callable[..., Any] | None = None,
     *,
-    url_arg: Optional[str] = "url",
+    url_arg: str | None = "url",
     on_block: Callable = _default_message,
     **check_kwargs,
 ):
