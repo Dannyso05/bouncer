@@ -81,7 +81,7 @@ the real pages. List the ones Bouncer rejected and why.
 | `category` | `blocked`, `captcha`, `login_wall`, `paywall`, `consent`, `js_shell`, `not_found`, `rate_limited`, `http_error`, `empty` |
 | `reason`, `confidence`, `rule_id` | why |
 
-**2. Guard a tool.** The agent gets a short note instead of the junk, so it stops retrying:
+**2. Guard a tool.** The agent gets a short note instead of the junk, so it stops retrying. Sync and async tools both work, with or without arguments (`@guard` or `@guard(mode="warn")`).
 
 ```python
 from bouncer import guard
@@ -89,7 +89,23 @@ from bouncer import guard
 @guard
 def fetch_page(url: str) -> str:
     ...
+
+@guard
+async def fetch_page_async(url: str) -> str:
+    ...
 ```
+
+A string return is checked as-is. A Firecrawl-style document (`markdown` / `html` / `rawHtml`, dict or SDK object, including a `{"data": ...}` document or list) and a search response (`{"results": [...]}` or a list of hits or page strings) are checked too. Good hits are kept. If every checked hit is junk, the note is returned instead of an empty list. Any other shape is returned unchanged.
+
+Pass `content_getter=` to pull text out of a custom result. Return the text to check, or `None` to skip:
+
+```python
+@guard(content_getter=lambda page: page["payload"]["html"])
+def fetch_custom(url: str) -> dict:
+    ...
+```
+
+The URL used for site rules is the `url_arg` keyword (default `url`). Otherwise the first `http` URL among the positional arguments is used, then a keyword argument whose value is an `http` URL.
 
 **3. Use an adapter.**
 

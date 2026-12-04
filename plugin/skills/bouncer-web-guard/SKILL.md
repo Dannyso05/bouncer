@@ -16,7 +16,7 @@ Use this skill for two jobs: adding Bouncer to an agent codebase, and fixing a p
 1. Install: `pip install git+https://github.com/JustinYu092/bouncer` (not on PyPI yet). Its only dependency is PyYAML. Add it to the project's dependency file the same way.
 2. Find every place the agent turns fetched web content into model input: tool functions that scrape, search-result handlers, retrieval loaders. Integrate at that boundary, not deeper.
 3. Pick the lightest integration that fits:
-   - A tool function returning text: decorate it with `@bouncer.guard`. Junk becomes a short note telling the agent not to retry, which also breaks retry loops. Pass `url_arg=` if the URL parameter isn't named `url`.
+   - A tool function, including `async def`: decorate it with `@bouncer.guard`. Junk becomes a short note telling the agent not to retry, which also breaks retry loops. Pass `url_arg=` if the URL parameter isn't named `url`. Strings, Firecrawl-style documents and search-hit lists are checked. For any other shape, pass `content_getter=` that returns the text to check (or `None` to skip).
    - Firecrawl: `bouncer.adapters.firecrawl.check_document(doc)` accepts the SDK object or raw API JSON.
    - Tavily: `kept, dropped = bouncer.adapters.tavily.filter_results(resp)`; request `include_raw_content=True` so full pages get checked.
    - Anything else: `v = bouncer.check(text, url=url, status_code=status, headers=headers)`, then use `v.ok`. Pass url and status whenever available: site rules need the URL, and status codes are the cheapest signal.
