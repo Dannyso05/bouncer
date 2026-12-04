@@ -1,11 +1,41 @@
-# Bouncer
+<div align="center">
 
-**Stop junk web responses before they reach your LLM.**
+# BOUNCER
+
+**The quality gate for AI web pipelines.**
+
+Stop junk web responses before they reach your LLM.
+
+[![Release](https://img.shields.io/github/v/release/JustinYu092/bouncer?style=flat-square&color=0d9488&label=release)](https://github.com/JustinYu092/bouncer/releases)
+[![Python](https://img.shields.io/badge/Python-library-3776AB?style=flat-square&logo=python&logoColor=white)](src/bouncer)
+[![MCP](https://img.shields.io/badge/MCP-supported-7c3aed?style=flat-square)](#connect-via-mcp)
+[![License](https://img.shields.io/github/license/JustinYu092/bouncer?style=flat-square&color=0d9488)](LICENSE)
+
+[Quick start](#get-started) · [Python API](#three-ways-to-use-it) · [Benchmarks](#accuracy) · [Contributing](CONTRIBUTING.md)
+
+</div>
+
+---
+
+## Why Bouncer?
 
 Scraping and search APIs often answer "200 OK" with a Cloudflare challenge, a CAPTCHA,
 a login wall, a cookie banner or an empty app shell. Your agent can't tell, so it pays
 to feed that page to an expensive model, then retries. Bouncer checks each response
 locally (about 40 µs for a typical page) and tells you whether it is worth reading.
+
+
+```mermaid
+flowchart LR
+    A[Web response] --> B{Bouncer}
+    B -->|Pass| C[LLM / Agent]
+    B -->|Block| D[Short verdict]
+    B -->|Warn| E[Content + finding]
+    classDef gate fill:#0f766e,stroke:#14b8a6,color:#fff
+    class B gate
+```
+
+### A check in a few lines
 
 ```python
 from bouncer import check
@@ -17,13 +47,17 @@ else:
     print(v)   # BLOCK blocked (0.97): Cloudflare "checking your browser" challenge page
 ```
 
-- **Local only.** Nothing leaves your machine. Logging is off by default and never stores page content.
-- **Rules are YAML.** Spot a new block page? Add one file. No code needed.
-- **Quiet when unsure.** Rules only fire on short pages, and low-confidence findings warn instead of block.
+| Local by design | Extensible rules | Conservative detection |
+| :--- | :--- | :--- |
+| Checks run on your machine. Logging is off by default and never stores page content. | Add YAML rules for new block pages without writing code. | Rules only fire on short pages; low-confidence findings warn rather than block. |
 
-## Get started: how will you use Bouncer?
+## Get started
 
-**Connect via MCP** (Claude Code, Cursor, Windsurf or any MCP client). Needs [uv](https://docs.astral.sh/uv/).
+Choose the integration that fits your workflow.
+
+### Connect via MCP
+
+Claude Code, Cursor, Windsurf or any MCP client. Needs [uv](https://docs.astral.sh/uv/).
 
 ```bash
 claude mcp add bouncer -- uvx --from git+https://github.com/JustinYu092/bouncer --with mcp bouncer-mcp
@@ -38,32 +72,38 @@ Other clients, in their MCP config:
 
 Tools: `check_content` (check fetched HTML/markdown/text), `check_file` (check a saved page), `list_rules`.
 
-**Claude plugin** (two skills plus the MCP server):
+### Claude plugin
+
+Two skills plus the MCP server:
 
 ```
 /plugin marketplace add JustinYu092/bouncer
 /plugin install bouncer@bouncer
 ```
 
-**Skills only** (Claude Code, Codex, Cursor and other agents that read skills):
+### Skills only
+
+Claude Code, Codex, Cursor and other agents that read skills:
 
 ```bash
 npx skills add JustinYu092/bouncer
 ```
 
-**Command line**, no install:
+### Command line
+
+No install required:
 
 ```bash
 uvx --from git+https://github.com/JustinYu092/bouncer bouncer check page.html --url https://example.com
 ```
 
-**Python library**:
+### Python library
 
 ```bash
 pip install git+https://github.com/JustinYu092/bouncer
 ```
 
-**Your first prompt**
+### Your first prompt
 
 ```
 Scrape these five URLs, check each page with Bouncer before reading it, and summarize only
@@ -72,7 +112,9 @@ the real pages. List the ones Bouncer rejected and why.
 
 ## Three ways to use it
 
-**1. Check text yourself** with `check()`. It returns a `Verdict`:
+### 1. Check text yourself
+
+Use `check()`. It returns a `Verdict`:
 
 | field | meaning |
 | --- | --- |
@@ -81,7 +123,9 @@ the real pages. List the ones Bouncer rejected and why.
 | `category` | `blocked`, `captcha`, `login_wall`, `paywall`, `consent`, `js_shell`, `not_found`, `rate_limited`, `http_error`, `empty` |
 | `reason`, `confidence`, `rule_id` | why |
 
-**2. Guard a tool.** The agent gets a short note instead of the junk, so it stops retrying:
+### 2. Guard a tool
+
+The agent gets a short note instead of the junk, so it stops retrying:
 
 ```python
 from bouncer import guard
@@ -91,7 +135,7 @@ def fetch_page(url: str) -> str:
     ...
 ```
 
-**3. Use an adapter.**
+### 3. Use an adapter
 
 ```python
 from bouncer.adapters.firecrawl import check_document
@@ -101,7 +145,9 @@ from bouncer.adapters.tavily import filter_results
 kept, dropped = filter_results(tavily.search(q, include_raw_content=True))
 ```
 
-## See what it costs you
+## Cost reporting
+
+Enable metadata-only logging to estimate wasted scraping credits and avoided LLM tokens.
 
 ```python
 import bouncer
@@ -126,6 +172,8 @@ LLM tokens avoided (est.): 31,000,000  (~$93.00)
 (Illustrative numbers. Run it on your own logs.)
 
 ## Accuracy
+
+> **External benchmark snapshot:** 22 / 22 challenge or block pages caught; 0 / 131 real content pages blocked. These results apply only to the tested fixtures, not all websites.
 
 **Real pages saved by other open-source projects** (`python benchmarks/external.py`):
 
@@ -180,7 +228,7 @@ The first finding above `threshold` (default 0.7) sets the category. Everything 
 
 ## Status
 
-v0.1, early. Python only. Not yet on PyPI; the package name is not final.
+Early-stage project. Python only. Not yet on PyPI; the package name is not final.
 Install from a [release](https://github.com/JustinYu092/bouncer/releases) wheel or from git.
 
 Releases: pushing a `v*` tag publishes a GitHub release with the wheel and the Claude
@@ -194,4 +242,14 @@ samples land in `corpus/` (see `.github/workflows/auto-release.yml`).
 
 ## License
 
-MIT
+[MIT](LICENSE).
+
+---
+
+<div align="center">
+
+**Better inputs. Fewer wasted tokens.**
+
+[Report an issue](https://github.com/JustinYu092/bouncer/issues) · [View releases](https://github.com/JustinYu092/bouncer/releases) · [Contribute](CONTRIBUTING.md)
+
+</div>
