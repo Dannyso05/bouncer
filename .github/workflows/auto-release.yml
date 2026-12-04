@@ -48,15 +48,7 @@ jobs:
         if: steps.count.outputs.go == 'true'
         run: |
           VER="$(python scripts/release_tools.py bump patch)"
-          python - "$VER" "${{ steps.count.outputs.new }}" <<'PY'
-          import pathlib, sys, datetime
-          ver, new = sys.argv[1], sys.argv[2]
-          p = pathlib.Path("CHANGELOG.md")
-          text = p.read_text()
-          entry = f"## [{ver}] - {datetime.date.today()}\n\n- {new} new labeled samples in the corpus, with the rules they needed.\n\n"
-          head, sep, rest = text.partition("\n## ")
-          p.write_text(head + "\n" + entry + (sep.lstrip("\n") + rest if sep else ""))
-          PY
+          python scripts/release_tools.py changelog "$VER" "${{ steps.count.outputs.new }}"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -am "Release v$VER"

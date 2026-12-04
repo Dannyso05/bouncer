@@ -62,6 +62,29 @@ def bump(part: str) -> str:
     return new
 
 
+def release_changelog(v: str, new_samples: str, today: str | None = None) -> None:
+    """Turn the [Unreleased] section into this version's section.
+
+    The auto-release line about new samples goes first; the items people wrote
+    under [Unreleased] follow. Without an [Unreleased] section a new one is added.
+    """
+    import datetime
+
+    date = today or datetime.date.today().isoformat()
+    head = f"## [{v}] - {date}\n\n- {new_samples} new labeled samples in the corpus, with the rules they needed.\n"
+    text = CHANGELOG.read_text() if CHANGELOG.exists() else "# Changelog\n"
+    m = re.search(r"^## \[Unreleased\]\n+(.*?)(?=^## |\Z)", text, re.S | re.M)
+    if m:
+        items = m.group(1).strip()
+        section = head + (items + "\n" if items else "") + "\n"
+        text = text[: m.start()] + section + text[m.end() :]
+    else:
+        first = text.find("\n## ")
+        cut = first + 1 if first != -1 else len(text)
+        text = text[:cut].rstrip("\n") + "\n\n" + head + "\n" + text[cut:]
+    CHANGELOG.write_text(text)
+
+
 def notes(v: str) -> str:
     text = CHANGELOG.read_text() if CHANGELOG.exists() else ""
     m = re.search(rf"^## \[?{re.escape(v)}\]?.*?\n(.*?)(?=^## |\Z)", text, re.S | re.M)
@@ -84,6 +107,8 @@ def main(argv) -> int:
     elif cmd == "set":
         set_version(rest[0])
         print(rest[0])
+    elif cmd == "changelog":
+        release_changelog(rest[0], rest[1] if len(rest) > 1 else "?")
     elif cmd == "notes":
         print(notes(rest[0]))
     else:
