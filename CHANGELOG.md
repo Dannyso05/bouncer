@@ -5,6 +5,7 @@
 - `@guard` awaits async tools and checks the value they return. `@guard` and `@guard(...)` both work, and the wrapped signature is preserved.
 - `@guard` checks Firecrawl-style documents and search-hit lists. Other non-string results still pass through. `content_getter=` extracts text from a custom shape (`None` skips the check).
 - URL detection also looks past the first positional argument and at other keyword arguments.
+- The secret history scan reads branches, tags, and remotes. It skips the synthetic merge commit a pull request build checks out, whose author is the account profile address and which is not on a branch.
 
 ## [0.2.0] - 2026-12-04
 

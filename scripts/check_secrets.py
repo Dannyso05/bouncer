@@ -2,7 +2,7 @@
 
     python scripts/check_secrets.py              # scan every tracked file
     python scripts/check_secrets.py --staged     # scan what is about to be committed (pre-commit hook)
-    python scripts/check_secrets.py --history    # scan every commit ever made, messages included (CI)
+    python scripts/check_secrets.py --history    # scan branch, tag, and remote history (CI)
 
 Exit code 1 and a list of findings if anything matches. Values are never
 printed in full. A false alarm can be allowed by adding the exact string to
@@ -73,6 +73,41 @@ def git(*args: str) -> str:
                           errors="replace", check=True).stdout
 
 
+def history_text() -> str:
+    """Messages and patches on branches, tags, and remote-tracking refs.
+
+    ``git log --all`` also walks HEAD and ``refs/remotes/pull/*/merge``. A pull
+    request build checks out GitHub's synthetic merge of the branch into the
+    base and stores that same commit under ``refs/remotes/pull``. It is not a
+    branch, and its author is the account profile address. Both parents are
+    already reachable from a branch or remote, so that commit is omitted.
+    A detached HEAD that is not such a merge is still scanned.
+    """
+    fmt = "--format=commit %H%n%an <%ae>%n%B"
+    # actions/checkout stores the synthetic pull request merge at
+    # refs/remotes/pull/<n>/merge. With --remotes the exclude pattern is
+    # relative to refs/remotes/, and it applies only to the next selector.
+    text = git(
+        "log",
+        "--branches",
+        "--tags",
+        "--exclude=pull/**",
+        "--remotes",
+        "-p",
+        fmt,
+    )
+    head = git("rev-parse", "HEAD").strip()
+    if f"commit {head}\n" in text:
+        return text
+    parents = git("rev-list", "-1", "--parents", "HEAD").split()[1:]
+    if len(parents) == 2:
+        return text
+    extra = git("log", "HEAD", "-p", fmt)
+    if extra and text:
+        return extra + "\n" + text
+    return extra or text
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     mode = ap.add_mutually_exclusive_group()
@@ -83,7 +118,7 @@ def main() -> int:
     hits: list = []
 
     if args.history:
-        hits += scan_text(git("log", "--all", "-p", "--format=commit %H%n%an <%ae>%n%B"), "history", allowed)
+        hits += scan_text(history_text(), "history", allowed)
     else:
         files = git("diff", "--cached", "--name-only", "--diff-filter=ACM") if args.staged else git("ls-files")
         for rel in filter(None, files.splitlines()):
