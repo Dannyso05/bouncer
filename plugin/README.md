@@ -26,4 +26,4 @@ cd plugin && zip -r ../bouncer.plugin . -x '*.DS_Store'
 - "Add Bouncer to the fetch tool in my agent."
 - "Bouncer let this CAPTCHA page through, write a rule for it."
 
-Checking pages runs the Bouncer CLI on your machine. If it isn't installed, Claude uses `uvx` when available, and otherwise asks before installing it with pip.
+The plugin also starts Bouncer's MCP server (tools `check_content`, `check_file`, `list_rules`) through `uvx`, so [uv](https://docs.astral.sh/uv/) must be installed. Checking pages runs locally on your machine. If it isn't installed, Claude uses `uvx` when available, and otherwise asks before installing it with pip.

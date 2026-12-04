@@ -13,6 +13,7 @@ Tell the user whether a fetched page is real content or junk, and why.
 
 1. Get the content to check. Accept a file path, a folder of saved responses, or text the user pasted (write pasted text to a temporary file). Also ask for, or read from context, the URL and HTTP status code if the user has them: site rules need the URL, and the status code is the cheapest signal. Don't ask if they don't have them.
 2. Find a way to run Bouncer, in this order:
+   - The bouncer MCP tools (`check_content`, `check_file`) are available: call them directly and skip step 3.
    - `bouncer` already on PATH: use it.
    - `uv` available: `uvx --from git+https://github.com/JustinYu092/bouncer bouncer ...` (nothing gets installed permanently).
    - Otherwise ask the user before installing: `pip install git+https://github.com/JustinYu092/bouncer`.

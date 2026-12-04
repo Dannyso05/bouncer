@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "bouncer": {
+      "command": "uvx",
+      "args": ["--from", "git+https://github.com/JustinYu092/bouncer", "--with", "mcp", "bouncer-mcp"]
+    }
+  }
+}
