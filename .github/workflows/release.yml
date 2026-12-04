@@ -1,9 +1,16 @@
 name: Release
-# Push a tag like v0.2.0 (or run "Auto release" below) to publish a GitHub release
-# with the Python package and the Claude plugin file attached.
+# Publishes a GitHub release with the Python package and the Claude plugin attached.
+# Start it by pushing a tag like v0.2.0, from the Actions tab ("Run workflow",
+# enter the tag; it is created on the current main), or via Auto release.
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag to release, e.g. v0.1.0 (must match the version in pyproject.toml)"
+        required: true
+        type: string
   workflow_call:
     inputs:
       tag:
@@ -19,7 +26,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          ref: ${{ inputs.tag || github.ref }}
+          ref: ${{ github.event_name == 'workflow_dispatch' && github.sha || inputs.tag || github.ref }}
       - uses: actions/setup-python@v6
         with:
           python-version: "3.13"
@@ -53,4 +60,4 @@ jobs:
             python benchmarks/external.py | tail -2
             echo '```'
           } >> notes.md
-          gh release create "$TAG" dist/* --title "$TAG" --notes-file notes.md
+          gh release create "$TAG" dist/* --title "$TAG" --notes-file notes.md --target "$(git rev-parse HEAD)"
