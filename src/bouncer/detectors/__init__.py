@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Mapping, Optional
 
 from ..text import visible_text
 
@@ -13,10 +13,10 @@ class Response:
     """Everything a detector may look at. Built once per check() call."""
 
     raw: str
-    url: Optional[str]
-    status_code: Optional[int]
+    url: str | None
+    status_code: int | None
     headers: Mapping[str, str]
-    final_url: Optional[str] = None
+    final_url: str | None = None
 
     def __post_init__(self) -> None:
         self.raw = self.raw or ""

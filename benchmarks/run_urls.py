@@ -14,6 +14,7 @@ to corpus/. Costs one Firecrawl credit per URL. Uses only the standard library.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import os
 import re
@@ -46,7 +47,11 @@ def _post(url: str, key: str, timeout: float) -> tuple:
             return resp.status, json.loads(resp.read().decode("utf-8")), {}
     except urllib.error.HTTPError as e:
         body = e.read().decode("utf-8", "replace")
-        return e.code, {"success": False, "http_status": e.code, "error": _redact(body[:500], key)}, dict(e.headers)
+        return (
+            e.code,
+            {"success": False, "http_status": e.code, "error": _redact(body[:500], key)},
+            dict(e.headers),
+        )
     except Exception as e:  # network errors: record and move on
         return 0, {"success": False, "error": _redact(type(e).__name__ + ": " + str(e), key)}, {}
 
@@ -58,10 +63,8 @@ def scrape(url: str, key: str, timeout: float = 90.0, retries: int = 3) -> dict:
         if code != 429 or attempt == retries:
             return data
         wait = 60.0
-        try:
+        with contextlib.suppress(ValueError):
             wait = max(5.0, float(headers.get("Retry-After") or headers.get("retry-after") or 60))
-        except ValueError:
-            pass
         print(f"    rate limited; waiting {wait:.0f}s and retrying", flush=True)
         time.sleep(wait)
     return data
@@ -78,8 +81,12 @@ def main() -> int:
     ap.add_argument("urls", type=Path, help="text file, one URL per line")
     ap.add_argument("--out", type=Path, default=Path("runs") / time.strftime("%Y%m%d-%H%M%S"))
     ap.add_argument("--limit", type=int, default=None)
-    ap.add_argument("--delay", type=float, default=6.5,
-                    help="seconds between calls (default 6.5: Firecrawl's free plan allows about 10 a minute)")
+    ap.add_argument(
+        "--delay",
+        type=float,
+        default=6.5,
+        help="seconds between calls (default 6.5: Firecrawl's free plan allows about 10 a minute)",
+    )
     ap.add_argument("--resume", action="store_true", help="skip URLs already saved in --out")
     args = ap.parse_args()
 
@@ -89,11 +96,16 @@ def main() -> int:
         return 2
     if not re.fullmatch(r"fc-[A-Za-z0-9_-]+", key):
         # A key pasted while a non-English input method was on comes through garbled.
-        print("FIRECRAWL_API_KEY doesn't look like a Firecrawl key (fc- followed by letters and digits).", file=sys.stderr)
+        print(
+            "FIRECRAWL_API_KEY doesn't look like a Firecrawl key (fc- followed by letters and digits).",
+            file=sys.stderr,
+        )
         print("Copy it again from the Firecrawl dashboard; nothing was sent.", file=sys.stderr)
         return 2
 
-    urls = [u.strip() for u in args.urls.read_text().splitlines() if u.strip() and not u.startswith("#")]
+    urls = [
+        u.strip() for u in args.urls.read_text().splitlines() if u.strip() and not u.startswith("#")
+    ]
     urls = urls[: args.limit] if args.limit else urls
     (args.out / "raw").mkdir(parents=True, exist_ok=True)
     log = args.out / "bouncer.jsonl"
@@ -101,7 +113,10 @@ def main() -> int:
 
     errors = 0
     verdict_lines = []
-    print(f"{len(urls)} URLs, about {len(urls) * args.delay / 60:.0f} min at one call every {args.delay}s", flush=True)
+    print(
+        f"{len(urls)} URLs, about {len(urls) * args.delay / 60:.0f} min at one call every {args.delay}s",
+        flush=True,
+    )
     for i, url in enumerate(urls, 1):
         name = sha1(url.encode()).hexdigest()[:12]
         saved = args.out / "raw" / f"{name}.json"
@@ -111,11 +126,14 @@ def main() -> int:
                 bouncer.configure(None)  # already in the log from the earlier run
                 v = check_document(data)
                 bouncer.configure(str(log))
-                verdict_lines.append(f"{'OK' if not v.flagged else v.category} {url} {name} {v.rule_id or ''}".rstrip())
+                verdict_lines.append(
+                    f"{'OK' if not v.flagged else v.category} {url} {name} {v.rule_id or ''}".rstrip()
+                )
                 continue
         data = scrape(url, key)
         (args.out / "raw" / f"{name}.json").write_text(
-            json.dumps({"url": url, "response": data}, ensure_ascii=False), encoding="utf-8")
+            json.dumps({"url": url, "response": data}, ensure_ascii=False), encoding="utf-8"
+        )
         if not data.get("success"):
             errors += 1
             print(f"[{i}/{len(urls)}] API ERROR {url}: {str(data.get('error'))[:80]}")
@@ -123,7 +141,9 @@ def main() -> int:
         else:
             v = check_document(data)
             print(f"[{i}/{len(urls)}] {v} {url}")
-            verdict_lines.append(f"{'OK' if not v.flagged else v.category} {url} {name} {v.rule_id or ''}".rstrip())
+            verdict_lines.append(
+                f"{'OK' if not v.flagged else v.category} {url} {name} {v.rule_id or ''}".rstrip()
+            )
         time.sleep(args.delay)
 
     bouncer.configure(None)

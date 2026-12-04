@@ -1,5 +1,18 @@
 # Changelog
 
+## [Unreleased]
+
+- httpx and requests adapters: `bouncer.adapters.httpx.check_response` and `bouncer.adapters.requests.check_response`. One call passes the status code, response headers, the URL you asked for and the final URL after redirects into `check()`. Sync and async httpx share one response type. Both clients are optional extras; pass the response object you already have.
+- `@guard` awaits async tools and checks the value they return. `@guard` and `@guard(...)` both work, and the wrapped signature is preserved.
+- `@guard(structured=True)` checks Firecrawl-style documents and search-hit lists (opt-in; other non-string results pass through unchanged by default). `content_getter=` extracts text from a custom shape (`None` skips the check).
+- URL detection also looks past the first positional argument and at other keyword arguments.
+
+## [0.2.1] - 2026-12-04
+
+- 22 new labeled samples in the corpus, with the rules they needed.
+- The secrets history scan skips GitHub's synthetic pull-request merge commit (`Merge <sha> into <sha>`). That commit is not on the branch; `actions/checkout` fetches it during pull_request runs and records the account that opened the PR.
+- Short English access-denied and bot-block pages are blocked. A page whose only text is "Access to this page has been denied." used to pass as `WARN empty (0.60)`: that wording is not the substring "access denied", and the emptiness score sits under the default 0.7 threshold. `generic/access-denied` now matches those short English wordings (and the same kind of "you have been blocked" / "request has been blocked" walls) without flagging a longer page that only quotes them.
+
 ## [0.2.0] - 2026-12-04
 
 - MCP server (`bouncer-mcp`): `check_content`, `check_file`, `list_rules`; one-line setup with `claude mcp add`

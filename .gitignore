@@ -1,6 +1,12 @@
 __pycache__/
 *.pyc
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
 *.egg-info/
 dist/
 build/
@@ -9,3 +15,17 @@ runs/
 bouncer.jsonl
 .env
 .cache/
+
+# Never commit secrets or scraped data
+.env
+.env.*
+*.key
+*.pem
+secrets.json
+secrets.env
+secrets.txt
+*.secret
+*credentials*
+firecrawl_key*
+runs/
+*.cmd

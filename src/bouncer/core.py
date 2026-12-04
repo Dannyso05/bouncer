@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import functools
-from typing import Iterable, Mapping, Optional, Sequence, Union
+from collections.abc import Mapping, Sequence
 
 from . import log as _log
 from .detectors import Response, emptiness, redirect, shell, status
-from .rules import Rule, detect as detect_rules, load_rules
+from .rules import Rule, load_rules
+from .rules import detect as detect_rules
 from .verdict import Finding, Verdict
 
 MODES = ("block", "warn")
@@ -19,17 +20,17 @@ def _default_rules() -> tuple:
 
 
 def check(
-    content: Optional[str],
+    content: str | None,
     *,
-    url: Optional[str] = None,
-    status_code: Optional[int] = None,
-    final_url: Optional[str] = None,
-    headers: Optional[Mapping[str, str]] = None,
+    url: str | None = None,
+    status_code: int | None = None,
+    final_url: str | None = None,
+    headers: Mapping[str, str] | None = None,
     mode: str = "block",
     min_length: int = 50,
     threshold: float = 0.7,
-    rules: Optional[Sequence[Rule]] = None,
-    source: Optional[str] = None,
+    rules: Sequence[Rule] | None = None,
+    source: str | None = None,
 ) -> Verdict:
     """Check one response.
 
@@ -58,7 +59,11 @@ def check(
     if hit:
         findings.append(hit)
     findings.extend(detect_rules(r, _default_rules() if rules is None else rules))
-    for det in (lambda: redirect.detect(r), lambda: shell.detect(r), lambda: emptiness.detect(r, min_length)):
+    for det in (
+        lambda: redirect.detect(r),
+        lambda: shell.detect(r),
+        lambda: emptiness.detect(r, min_length),
+    ):
         hit = det()
         if hit:
             findings.append(hit)

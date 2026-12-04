@@ -1,6 +1,6 @@
 id: generic/access-denied
 category: blocked
-description: Short "access denied / forbidden / request blocked" page
+description: Short access-denied, forbidden, or bot-block page
 confidence: 0.85
 max_length: 300
 match:
@@ -9,3 +9,14 @@ match:
     - contains: "403 forbidden"
     - contains: "request blocked"
     - contains: "request unsuccessful"
+    # "Access to this page has been denied" does not contain the substring
+    # "access denied", so the markers above miss Kasada / PerimeterX walls.
+    - regex: "access\\s+to\\s+this\\s+(page|site|website|server|resource)\\s+(has\\s+been|was|is)\\s+(denied|blocked)"
+    - regex: "access\\s+to\\s+the\\s+requested\\s+(page|site|website|url|resource)\\s+(has\\s+been|was|is)\\s+(denied|blocked)"
+    - regex: "you\\s+have\\s+been\\s+denied\\s+access"
+    - regex: "you['’]ve\\s+been\\s+denied\\s+access"
+    - regex: "your\\s+access\\s+to\\s+this\\s+(page|site|website|server|resource|service)\\s+has\\s+been\\s+(denied|limited)"
+    - regex: "(your|this)\\s+request\\s+(has\\s+been|was)\\s+blocked"
+    - regex: "you\\s+have\\s+been\\s+blocked"
+    - contains: "pardon our interruption"
+    - regex: "requested\\s+url\\s+(has\\s+been|was)\\s+rejected"
