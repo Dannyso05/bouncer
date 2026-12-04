@@ -31,7 +31,10 @@ PATTERNS = [
     ("Slack token", r"\bxox[abprs]-[A-Za-z0-9-]{10,}"),
     ("Private key", r"-----BEGIN [A-Z ]*PRIVATE KEY-----"),
     ("Bearer token", r"(?i)\bbearer\s+[A-Za-z0-9._~+/-]{20,}"),
-    ("Hard-coded secret", r"(?i)\b(api[_-]?key|secret|token|passw(or)?d)\s*[:=]\s*['\"][^'\"\s]{12,}['\"]"),
+    (
+        "Hard-coded secret",
+        r"(?i)\b(api[_-]?key|secret|token|passw(or)?d)\s*[:=]\s*['\"][^'\"\s]{12,}['\"]",
+    ),
     ("Firecrawl account URL", r"firecrawl\.dev/app/t/[A-Za-z0-9-]{6,}"),
     ("Email address", r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b"),
 ]
@@ -43,12 +46,20 @@ EMAIL_OK = re.compile(
 )
 SKIP_SUFFIXES = {".png", ".jpg", ".jpeg", ".gif", ".ico", ".pdf", ".zip", ".gz", ".whl", ".plugin"}
 COMPILED = [(name, re.compile(rx)) for name, rx in PATTERNS]
+# actions/checkout for pull_request builds refs/pull/<n>/merge. That commit is
+# not on the branch; GitHub authors it with the opener's primary email and
+# the subject "Merge <sha> into <sha>".
+_SYNTHETIC_PR_MERGE = re.compile(r"^Merge [0-9a-f]{7,40} into [0-9a-f]{7,40}$")
 
 
 def allowlist() -> set:
     if not ALLOWLIST.exists():
         return set()
-    return {l.strip() for l in ALLOWLIST.read_text(encoding="utf-8").splitlines() if l.strip() and not l.startswith("#")}
+    return {
+        line.strip()
+        for line in ALLOWLIST.read_text(encoding="utf-8").splitlines()
+        if line.strip() and not line.startswith("#")
+    }
 
 
 def mask(s: str) -> str:
@@ -70,8 +81,34 @@ def scan_text(text: str, where: str, allowed: set) -> list:
 
 
 def git(*args: str) -> str:
-    return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, encoding="utf-8",
-                          errors="replace", check=True).stdout
+    return subprocess.run(
+        ["git", *args],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        check=True,
+    ).stdout
+
+
+def history_text() -> str:
+    """Every real commit, including messages and patches.
+
+    GitHub's synthetic pull-request merge commit is left out. A merge a person
+    actually created (any other subject) is still scanned.
+    """
+    skip = set()
+    for row in git("log", "--all", "--format=%H%x1f%P%x1f%s").splitlines():
+        if not row.strip():
+            continue
+        sha, parents, subject = row.split("\x1f", 2)
+        if len(parents.split()) >= 2 and _SYNTHETIC_PR_MERGE.fullmatch(subject):
+            skip.add(sha)
+    shas = [sha for sha in git("rev-list", "--all").split() if sha not in skip]
+    if not shas:
+        return ""
+    return git("log", "--no-walk=sorted", "-p", "--format=commit %H%n%an <%ae>%n%B", *shas)
 
 
 def main() -> int:
@@ -84,14 +121,22 @@ def main() -> int:
     hits: list = []
 
     if args.history:
-        hits += scan_text(git("log", "--all", "-p", "--format=commit %H%n%an <%ae>%n%B"), "history", allowed)
+        hits += scan_text(history_text(), "history", allowed)
     else:
-        files = git("diff", "--cached", "--name-only", "--diff-filter=ACM") if args.staged else git("ls-files")
+        files = (
+            git("diff", "--cached", "--name-only", "--diff-filter=ACM")
+            if args.staged
+            else git("ls-files")
+        )
         for rel in filter(None, files.splitlines()):
             if Path(rel).suffix.lower() in SKIP_SUFFIXES or rel == ".secrets-allowlist":
                 continue
             try:
-                text = git("show", f":{rel}") if args.staged else (ROOT / rel).read_text(encoding="utf-8", errors="replace")
+                text = (
+                    git("show", f":{rel}")
+                    if args.staged
+                    else (ROOT / rel).read_text(encoding="utf-8", errors="replace")
+                )
             except (subprocess.CalledProcessError, OSError):
                 continue
             hits += scan_text(text, rel, allowed)

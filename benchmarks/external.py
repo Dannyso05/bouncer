@@ -34,10 +34,21 @@ SOURCES = {
     "codemanki_cloudscraper": "https://github.com/codemanki/cloudscraper",
     "mozilla_readability": "https://github.com/mozilla/readability",
 }
-BAD_PREFIXES = ("js_challenge", "recaptcha_challenge", "cf_recaptcha", "bfm_", "captcha",
-                "access_denied", "sucuri_waf", "invalid_js_challenge")
+BAD_PREFIXES = (
+    "js_challenge",
+    "recaptcha_challenge",
+    "cf_recaptcha",
+    "bfm_",
+    "captcha",
+    "access_denied",
+    "sucuri_waf",
+    "invalid_js_challenge",
+)
 GOOD_NAMES = {"page_with_recaptcha.html"}
-SKIP_NAMES = {"requested_page.html", "page_with_emails.html"}  # tiny synthetic stubs, not real pages
+SKIP_NAMES = {
+    "requested_page.html",
+    "page_with_emails.html",
+}  # tiny synthetic stubs, not real pages
 
 
 def fetch_sources() -> None:
