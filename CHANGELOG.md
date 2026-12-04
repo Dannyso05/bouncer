@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0] - 2026-12-04
+
+- MCP server (`bouncer-mcp`): `check_content`, `check_file`, `list_rules`; one-line setup with `claude mcp add`
+- Claude plugin now starts the MCP server too; skills install with `npx skills add JustinYu092/bouncer`
+- Benchmark runner: rejects garbled API keys, never logs the key, saves `summary.txt`; Windows one-click script
+- README "Get started" section
+
 ## [0.1.0] - 2026-12-04
 
 First release.
