@@ -3,23 +3,22 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Optional, Tuple
 
 # Every category a verdict can carry. None means the response looked fine.
 CATEGORIES = (
-    "http_error",    # 4xx/5xx status code
+    "http_error",  # 4xx/5xx status code
     "rate_limited",  # 429 or "too many requests" pages
-    "blocked",       # anti-bot challenge, WAF block, "access denied"
-    "captcha",       # a CAPTCHA the agent cannot solve
-    "login_wall",    # content hidden behind sign-in
-    "paywall",       # content hidden behind a subscription
-    "consent",       # page is only a cookie / privacy consent wall
-    "js_shell",      # empty app shell that needs JavaScript to render
-    "not_found",     # soft 404: status 200 but "page not found"
-    "empty",         # nothing (or almost nothing) came back
-    "gone",          # the site says it closed, shut down or was seized
-    "parked",        # a parked domain: ads and "related searches", no content
-    "redirected",    # ended up on a different site than requested (warns by default)
+    "blocked",  # anti-bot challenge, WAF block, "access denied"
+    "captcha",  # a CAPTCHA the agent cannot solve
+    "login_wall",  # content hidden behind sign-in
+    "paywall",  # content hidden behind a subscription
+    "consent",  # page is only a cookie / privacy consent wall
+    "js_shell",  # empty app shell that needs JavaScript to render
+    "not_found",  # soft 404: status 200 but "page not found"
+    "empty",  # nothing (or almost nothing) came back
+    "gone",  # the site says it closed, shut down or was seized
+    "parked",  # a parked domain: ads and "related searches", no content
+    "redirected",  # ended up on a different site than requested (warns by default)
 )
 
 
@@ -30,7 +29,7 @@ class Finding:
     category: str
     reason: str
     confidence: float
-    rule_id: Optional[str] = None
+    rule_id: str | None = None
 
 
 @dataclass(frozen=True)
@@ -48,11 +47,11 @@ class Verdict:
 
     ok: bool
     flagged: bool = False
-    category: Optional[str] = None
+    category: str | None = None
     reason: str = ""
     confidence: float = 0.0
-    rule_id: Optional[str] = None
-    findings: Tuple[Finding, ...] = field(default_factory=tuple)
+    rule_id: str | None = None
+    findings: tuple[Finding, ...] = field(default_factory=tuple)
 
     def __str__(self) -> str:
         if not self.flagged:

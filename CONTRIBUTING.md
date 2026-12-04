@@ -33,3 +33,16 @@ Need a new one? Open an issue first.
 ## Code changes
 
 Keep the core dependency-free apart from PyYAML. Adapters must not import the tool they adapt.
+
+Lint, types, and coverage (the same commands CI runs):
+
+```bash
+pip install -e ".[dev]"
+ruff check .
+ruff format --check .
+mypy
+pytest -q --cov=bouncer --cov-report=term-missing
+python benchmarks/eval_corpus.py --max-fp 0
+```
+
+`ruff format` rewrites layout in place. `mypy` type-checks the `bouncer` package. Coverage is a report, not a failing threshold.

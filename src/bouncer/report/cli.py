@@ -1,8 +1,8 @@
 """`bouncer` command line.
 
-    bouncer report bouncer.jsonl
-    bouncer report bouncer.jsonl --credit-price 0.00083 --llm-price 3.0
-    bouncer check page.html --url https://example.com
+bouncer report bouncer.jsonl
+bouncer report bouncer.jsonl --credit-price 0.00083 --llm-price 3.0
+bouncer check page.html --url https://example.com
 """
 
 from __future__ import annotations
@@ -33,7 +33,9 @@ def _load(path: Path):
     return rows
 
 
-def build_report(rows, credit_price: float, llm_price_per_mtok: float, chars_per_token: float) -> dict:
+def build_report(
+    rows, credit_price: float, llm_price_per_mtok: float, chars_per_token: float
+) -> dict:
     total = len(rows)
     flagged = [r for r in rows if r.get("flagged")]
     blocked = [r for r in rows if not r.get("ok", True)]
@@ -59,7 +61,9 @@ def build_report(rows, credit_price: float, llm_price_per_mtok: float, chars_per
 
 def _print_report(rep: dict) -> None:
     print(f"Checked:  {rep['checked']:,}")
-    print(f"Flagged:  {rep['flagged']:,} ({rep['flagged_pct']:.1f}%)   withheld from LLM: {rep['blocked']:,}")
+    print(
+        f"Flagged:  {rep['flagged']:,} ({rep['flagged_pct']:.1f}%)   withheld from LLM: {rep['blocked']:,}"
+    )
     if rep["by_category"]:
         print("\nBy category:")
         for cat, n in rep["by_category"]:
@@ -73,7 +77,9 @@ def _print_report(rep: dict) -> None:
         for dom, n in rep["top_domains"]:
             print(f"  {dom:<32}{n:>6,}")
     print(f"\nPaid for junk (est.):     ${rep['wasted_credits_usd']:,.2f}")
-    print(f"LLM tokens avoided (est.): {rep['tokens_avoided']:,}  (~${rep['llm_usd_avoided']:,.2f})")
+    print(
+        f"LLM tokens avoided (est.): {rep['tokens_avoided']:,}  (~${rep['llm_usd_avoided']:,.2f})"
+    )
     print("\nEstimates use the prices you passed; see `bouncer report --help`.")
 
 
@@ -83,9 +89,15 @@ def main(argv=None) -> int:
 
     rp = sub.add_parser("report", help="summarize a bouncer log file")
     rp.add_argument("log", type=Path)
-    rp.add_argument("--credit-price", type=float, default=0.00083,
-                    help="USD per scrape call (default: Firecrawl Standard, ~$0.00083/credit)")
-    rp.add_argument("--llm-price", type=float, default=3.0, help="USD per million input tokens (default 3.0)")
+    rp.add_argument(
+        "--credit-price",
+        type=float,
+        default=0.00083,
+        help="USD per scrape call (default: Firecrawl Standard, ~$0.00083/credit)",
+    )
+    rp.add_argument(
+        "--llm-price", type=float, default=3.0, help="USD per million input tokens (default 3.0)"
+    )
     rp.add_argument("--chars-per-token", type=float, default=DEFAULT_CHARS_PER_TOKEN)
     rp.add_argument("--json", action="store_true", help="print JSON instead of text")
 
@@ -106,7 +118,11 @@ def main(argv=None) -> int:
             _print_report(rep)
         return 0
     if args.cmd == "check":
-        v = check(args.file.read_text(encoding="utf-8", errors="replace"), url=args.url, status_code=args.status)
+        v = check(
+            args.file.read_text(encoding="utf-8", errors="replace"),
+            url=args.url,
+            status_code=args.status,
+        )
         print(v)
         return 0 if v.ok else 1
     return 2
