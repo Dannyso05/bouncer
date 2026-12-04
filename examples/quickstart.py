@@ -18,7 +18,8 @@ for page in (blocked, article):
         pass  # send page to your LLM
 
 
-# 2. Guard a tool so junk never reaches the agent's context
+# 2. Guard a tool so junk never reaches the agent's context.
+#    Async tools are awaited. Firecrawl documents and search hits are checked too.
 @guard
 def fetch_page(url: str) -> str:
     return blocked  # pretend this called a scraper

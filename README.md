@@ -125,7 +125,7 @@ Use `check()`. It returns a `Verdict`:
 
 ### 2. Guard a tool
 
-The agent gets a short note instead of the junk, so it stops retrying:
+The agent gets a short note instead of the junk, so it stops retrying. Sync and async tools both work, with or without arguments (`@guard` or `@guard(mode="warn")`):
 
 ```python
 from bouncer import guard
@@ -133,7 +133,25 @@ from bouncer import guard
 @guard
 def fetch_page(url: str) -> str:
     ...
+
+@guard
+async def fetch_page_async(url: str) -> str:
+    ...
 ```
+
+A string return is checked as-is; any other shape is returned unchanged by default.
+
+To also check structured results, opt in with `structured=True`: a Firecrawl-style document (`markdown` / `html` / `rawHtml`, dict or SDK object, including a `{"data": ...}` document or list) and a search response (`{"results": [...]}` or a list of hits or page strings) are then checked too. Good hits are kept; if every checked hit is junk, the note is returned instead of an empty list. It is off by default because it treats any item with a `content`, `text` or `body` string as a fetched page, which would drop short items from lists that aren't web pages (comments, chat messages).
+
+Or pass `content_getter=` to pull text out of a custom result. Return the text to check, or `None` to skip:
+
+```python
+@guard(content_getter=lambda page: page["payload"]["html"])
+def fetch_custom(url: str) -> dict:
+    ...
+```
+
+The URL used for site rules is the `url_arg` keyword (default `url`). Otherwise the first `http` URL among the positional arguments is used, then a keyword argument whose value is an `http` URL.
 
 ### 3. Use an adapter
 
