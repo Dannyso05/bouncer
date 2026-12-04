@@ -70,6 +70,7 @@ def main() -> int:
     bouncer.configure(str(log))
 
     errors = 0
+    verdict_lines = []
     for i, url in enumerate(urls, 1):
         data = scrape(url, key)
         name = sha1(url.encode()).hexdigest()[:12]
@@ -77,16 +78,30 @@ def main() -> int:
         if not data.get("success"):
             errors += 1
             print(f"[{i}/{len(urls)}] API ERROR {url}: {str(data.get('error'))[:80]}")
+            verdict_lines.append(f"API_ERROR {url} {name}")
         else:
             v = check_document(data)
             print(f"[{i}/{len(urls)}] {v} {url}")
+            verdict_lines.append(f"{'OK' if not v.flagged else v.category} {url} {name} {v.rule_id or ''}".rstrip())
         time.sleep(args.delay)
 
     bouncer.configure(None)
-    print(f"\nAPI errors (not charged by Firecrawl, not in the report): {errors}\n")
-    if log.exists():
-        _print_report(build_report(_load(log), 0.00083, 3.0, 4.0))
-    print(f"\nRaw responses saved in {args.out / 'raw'}")
+    import contextlib
+    import io
+
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        print(f"URLs: {len(urls)}   API errors (not charged, not in the report): {errors}\n")
+        if log.exists():
+            _print_report(build_report(_load(log), 0.00083, 3.0, 4.0))
+        print("\nPer URL:")
+        for line in verdict_lines:
+            print(line)
+    summary = buf.getvalue()
+    (args.out / "summary.txt").write_text(summary, encoding="utf-8")
+    print()
+    print(summary.split("\nPer URL:")[0])
+    print(f"\nSummary saved to {args.out / 'summary.txt'}; raw responses in {args.out / 'raw'}")
     return 0
 
 
