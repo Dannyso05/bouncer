@@ -16,6 +16,7 @@ class Response:
     url: Optional[str]
     status_code: Optional[int]
     headers: Mapping[str, str]
+    final_url: Optional[str] = None
 
     def __post_init__(self) -> None:
         self.raw = self.raw or ""
@@ -23,5 +24,6 @@ class Response:
         self.visible, self.script_count = visible_text(self.raw)
         self.visible_lower = self.visible.lower()
         self.visible_len = len(self.visible)
-        self.url_lower = (self.url or "").lower()
+        # Site rules match the site the content actually came from.
+        self.url_lower = (self.final_url or self.url or "").lower()
         self.headers = {str(k).lower(): str(v) for k, v in (self.headers or {}).items()}

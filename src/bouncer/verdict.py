@@ -17,6 +17,9 @@ CATEGORIES = (
     "js_shell",      # empty app shell that needs JavaScript to render
     "not_found",     # soft 404: status 200 but "page not found"
     "empty",         # nothing (or almost nothing) came back
+    "gone",          # the site says it closed, shut down or was seized
+    "parked",        # a parked domain: ads and "related searches", no content
+    "redirected",    # ended up on a different site than requested (warns by default)
 )
 
 

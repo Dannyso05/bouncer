@@ -6,7 +6,7 @@ import functools
 from typing import Iterable, Mapping, Optional, Sequence, Union
 
 from . import log as _log
-from .detectors import Response, emptiness, shell, status
+from .detectors import Response, emptiness, redirect, shell, status
 from .rules import Rule, detect as detect_rules, load_rules
 from .verdict import Finding, Verdict
 
@@ -23,6 +23,7 @@ def check(
     *,
     url: Optional[str] = None,
     status_code: Optional[int] = None,
+    final_url: Optional[str] = None,
     headers: Optional[Mapping[str, str]] = None,
     mode: str = "block",
     min_length: int = 50,
@@ -33,7 +34,8 @@ def check(
     """Check one response.
 
     content     -- the HTML, markdown or text you got back.
-    url         -- where it came from (enables site-specific rules).
+    url         -- the URL you asked for (enables site-specific rules).
+    final_url   -- the URL you ended up on after redirects, if you know it.
     status_code -- HTTP status, if you have it.
     headers     -- response headers, if you have them.
     mode        -- "block": flagged responses get ok=False.
@@ -46,7 +48,7 @@ def check(
     if mode not in MODES:
         raise ValueError(f"mode must be one of {MODES}")
 
-    r = Response(content or "", url, status_code, headers or {})
+    r = Response(content or "", url, status_code, headers or {}, final_url)
 
     # Detectors run from most specific to most generic. A named rule ("DataDome
     # captcha") explains a page better than "empty", so the first confident
@@ -56,7 +58,7 @@ def check(
     if hit:
         findings.append(hit)
     findings.extend(detect_rules(r, _default_rules() if rules is None else rules))
-    for det in (lambda: shell.detect(r), lambda: emptiness.detect(r, min_length)):
+    for det in (lambda: redirect.detect(r), lambda: shell.detect(r), lambda: emptiness.detect(r, min_length)):
         hit = det()
         if hit:
             findings.append(hit)
