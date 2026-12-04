@@ -45,6 +45,10 @@ EMAIL_OK = re.compile(
 )
 SKIP_SUFFIXES = {".png", ".jpg", ".jpeg", ".gif", ".ico", ".pdf", ".zip", ".gz", ".whl", ".plugin"}
 COMPILED = [(name, re.compile(rx)) for name, rx in PATTERNS]
+# actions/checkout for pull_request builds refs/pull/<n>/merge. That commit is
+# not on the branch; GitHub authors it with the opener's primary email and
+# the subject "Merge <sha> into <sha>".
+_SYNTHETIC_PR_MERGE = re.compile(r"^Merge [0-9a-f]{7,40} into [0-9a-f]{7,40}$")
 
 
 def allowlist() -> set:
@@ -87,6 +91,25 @@ def git(*args: str) -> str:
     ).stdout
 
 
+def history_text() -> str:
+    """Every real commit, including messages and patches.
+
+    GitHub's synthetic pull-request merge commit is left out. A merge a person
+    actually created (any other subject) is still scanned.
+    """
+    skip = set()
+    for row in git("log", "--all", "--format=%H%x1f%P%x1f%s").splitlines():
+        if not row.strip():
+            continue
+        sha, parents, subject = row.split("\x1f", 2)
+        if len(parents.split()) >= 2 and _SYNTHETIC_PR_MERGE.fullmatch(subject):
+            skip.add(sha)
+    shas = [sha for sha in git("rev-list", "--all").split() if sha not in skip]
+    if not shas:
+        return ""
+    return git("log", "--no-walk=sorted", "-p", "--format=commit %H%n%an <%ae>%n%B", *shas)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     mode = ap.add_mutually_exclusive_group()
@@ -97,9 +120,7 @@ def main() -> int:
     hits: list = []
 
     if args.history:
-        hits += scan_text(
-            git("log", "--all", "-p", "--format=commit %H%n%an <%ae>%n%B"), "history", allowed
-        )
+        hits += scan_text(history_text(), "history", allowed)
     else:
         files = (
             git("diff", "--cached", "--name-only", "--diff-filter=ACM")
