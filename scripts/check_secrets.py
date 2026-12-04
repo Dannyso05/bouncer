@@ -83,7 +83,15 @@ def main() -> int:
     hits: list = []
 
     if args.history:
-        hits += scan_text(git("log", "--all", "-p", "--format=commit %H%n%an <%ae>%n%B"), "history", allowed)
+        # actions/checkout on a pull_request run fetches GitHub's synthetic
+        # merge (message "Merge <head sha> into <base sha>"). That commit is
+        # not on the branch; its author is the account that opened the PR.
+        # Real branch commits are still scanned.
+        hits += scan_text(git(
+            "log", "--all", "-p", "--format=commit %H%n%an <%ae>%n%B",
+            "--invert-grep", "--extended-regexp",
+            "--grep=^Merge [0-9a-f]{40} into [0-9a-f]{40}$",
+        ), "history", allowed)
     else:
         files = git("diff", "--cached", "--name-only", "--diff-filter=ACM") if args.staged else git("ls-files")
         for rel in filter(None, files.splitlines()):
