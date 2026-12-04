@@ -37,7 +37,8 @@ PATTERNS = [
 ]
 # Addresses that are never personal.
 EMAIL_OK = re.compile(
-    r"@(users\.noreply\.github\.com|example\.(com|org|net)|[a-z0-9-]+\.example)$|^41898282\+github-actions",
+    r"@(users\.noreply\.github\.com|example\.(com|org|net)|[a-z0-9-]+\.example)$"
+    r"|^41898282\+github-actions|^noreply@github\.com$",  # GitHub's own merge/web commits
     re.I,
 )
 SKIP_SUFFIXES = {".png", ".jpg", ".jpeg", ".gif", ".ico", ".pdf", ".zip", ".gz", ".whl", ".plugin"}
