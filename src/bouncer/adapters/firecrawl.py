@@ -32,11 +32,17 @@ def check_document(doc: Any, **kwargs) -> Verdict:
     content = _get(doc, "markdown", "html", "raw_html", "rawHtml") or ""
     meta = _get(doc, "metadata") or {}
     status = _get(meta, "statusCode", "status_code")
-    url = _get(meta, "sourceURL", "source_url", "url")
+    asked = _get(meta, "sourceURL", "source_url")
+    landed = _get(meta, "url")
+    title = _get(meta, "title")
+    if title and "<title" not in content[:2000].lower():
+        # Markdown drops the <title>; put it back so title rules ("Just a moment...") still see it.
+        content = f"<title>{title}</title>\n{content}"
     kwargs.setdefault("source", "firecrawl")
     return check(
         content,
-        url=url,
+        url=asked or landed,
+        final_url=landed if asked else None,
         status_code=int(status) if status is not None else None,
         **kwargs,
     )
