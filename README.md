@@ -19,10 +19,11 @@ Stop junk web responses before they reach your LLM.
 
 ## Why Bouncer?
 
-Scraping and search APIs often answer "200 OK" with a Cloudflare challenge, a CAPTCHA,
-a login wall, a cookie banner or an empty app shell. Your agent can't tell, so it pays
-to feed that page to an expensive model, then retries. Bouncer checks each response
-locally (about 40 µs for a typical page) and tells you whether it is worth reading.
+An HTTP `200 OK` does not guarantee useful content. A scraper or search API can return a Cloudflare challenge, CAPTCHA, login wall, cookie banner, or empty JavaScript app shell instead of the page you asked for. Passing that response to an LLM can waste tokens, obscure missing information, and trigger unnecessary retries.
+
+**Bouncer is a lightweight, local quality gate between web retrieval and your AI application.** It checks responses before they reach the model (about 40 µs for a typical page), returns an explainable verdict, and lets your application decide whether to proceed.
+
+Bouncer detects unusable responses; it does not attempt to bypass access controls or solve CAPTCHAs.
 
 
 ```mermaid
@@ -50,6 +51,13 @@ else:
 | Local by design | Extensible rules | Conservative detection |
 | :--- | :--- | :--- |
 | Checks run on your machine. Logging is off by default and never stores page content. | Add YAML rules for new block pages without writing code. | Rules only fire on short pages; low-confidence findings warn rather than block. |
+
+## Who is it for?
+
+- **AI agent developers:** validate web tool outputs before agents consume them.
+- **RAG and research pipelines:** identify unusable retrieval results before sending them to a model.
+- **Scraping and search integrations:** filter responses from Firecrawl, Tavily, or your own fetcher.
+- **Teams tracking LLM costs:** inspect flagged responses and estimate avoidable token usage with metadata-only logs.
 
 ## Get started
 
