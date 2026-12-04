@@ -21,13 +21,54 @@ else:
 - **Rules are YAML.** Spot a new block page? Add one file. No code needed.
 - **Quiet when unsure.** Rules only fire on short pages, and low-confidence findings warn instead of block.
 
-## Install
+## Get started: how will you use Bouncer?
+
+**Connect via MCP** (Claude Code, Cursor, Windsurf or any MCP client). Needs [uv](https://docs.astral.sh/uv/).
 
 ```bash
-pip install bouncer-ai        # name not final; see "Status" below
+claude mcp add bouncer -- uvx --from git+https://github.com/JustinYu092/bouncer --with mcp bouncer-mcp
 ```
 
-For now: `pip install -e .` from a clone.
+Other clients, in their MCP config:
+
+```json
+{ "mcpServers": { "bouncer": { "command": "uvx",
+  "args": ["--from", "git+https://github.com/JustinYu092/bouncer", "--with", "mcp", "bouncer-mcp"] } } }
+```
+
+Tools: `check_content` (check fetched HTML/markdown/text), `check_file` (check a saved page), `list_rules`.
+
+**Claude plugin** (two skills plus the MCP server):
+
+```
+/plugin marketplace add JustinYu092/bouncer
+/plugin install bouncer@bouncer
+```
+
+**Skills only** (Claude Code, Codex, Cursor and other agents that read skills):
+
+```bash
+npx skills add JustinYu092/bouncer
+```
+
+**Command line**, no install:
+
+```bash
+uvx --from git+https://github.com/JustinYu092/bouncer bouncer check page.html --url https://example.com
+```
+
+**Python library**:
+
+```bash
+pip install git+https://github.com/JustinYu092/bouncer
+```
+
+**Your first prompt**
+
+```
+Scrape these five URLs, check each page with Bouncer before reading it, and summarize only
+the real pages. List the ones Bouncer rejected and why.
+```
 
 ## Three ways to use it
 
@@ -58,15 +99,6 @@ v = check_document(firecrawl.scrape(url, formats=["markdown"]))
 
 from bouncer.adapters.tavily import filter_results
 kept, dropped = filter_results(tavily.search(q, include_raw_content=True))
-```
-
-## Use it from Claude
-
-A Claude plugin in [`plugin/`](plugin/) adds two skills: one wires Bouncer into your agent and writes new rules, the other checks a saved page and tells you whether it's real content. In Claude Code:
-
-```
-/plugin marketplace add JustinYu092/bouncer
-/plugin install bouncer@bouncer
 ```
 
 ## See what it costs you
