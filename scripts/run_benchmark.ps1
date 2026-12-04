@@ -43,6 +43,10 @@ Write-Host "Key found (fc-***). Starting..."
 
 $runArgs = @("benchmarks\run_urls.py", $Urls)
 if ($Limit -gt 0) { $runArgs += @("--limit", $Limit) }
+else {
+    # Full runs take about an hour on the free plan; rerunning picks up where it stopped.
+    $runArgs += @("--out", "runs\full", "--resume")
+}
 $env:PYTHONIOENCODING = "utf-8"
 & $venvPy @runArgs
 Write-Host ""
