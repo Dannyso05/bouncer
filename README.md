@@ -149,6 +149,11 @@ The first finding above `threshold` (default 0.7) sets the category. Everything 
 ## Status
 
 v0.1, early. Python only. Not yet on PyPI; the package name is not final.
+Install from a [release](https://github.com/JustinYu092/bouncer/releases) wheel or from git.
+
+Releases: pushing a `v*` tag publishes a GitHub release with the wheel and the Claude
+plugin attached. A patch release also goes out automatically once 20 new labeled
+samples land in `corpus/` (see `.github/workflows/auto-release.yml`).
 
 ## Related projects
 
