@@ -1,42 +1,8 @@
-<div align="center">
+# Bouncer
 
-# BOUNCER
+Catch CAPTCHAs, login walls, and empty pages before they reach your LLM.
 
-**The quality gate for AI web pipelines.**
-
-Stop junk web responses before they reach your LLM.
-
-[![Release](https://img.shields.io/github/v/release/JustinYu092/bouncer?style=flat-square&color=0d9488&label=release)](https://github.com/JustinYu092/bouncer/releases)
-[![Python](https://img.shields.io/badge/Python-library-3776AB?style=flat-square&logo=python&logoColor=white)](src/bouncer)
-[![MCP](https://img.shields.io/badge/MCP-supported-7c3aed?style=flat-square)](#connect-via-mcp)
-[![License](https://img.shields.io/github/license/JustinYu092/bouncer?style=flat-square&color=0d9488)](LICENSE)
-
-[Quick start](#get-started) · [Python API](#three-ways-to-use-it) · [Benchmarks](#accuracy) · [Contributing](CONTRIBUTING.md)
-
-</div>
-
----
-
-## Why Bouncer?
-
-An HTTP `200 OK` does not guarantee useful content. A scraper or search API can return a Cloudflare challenge, CAPTCHA, login wall, cookie banner, or empty JavaScript app shell instead of the page you asked for. Passing that response to an LLM can waste tokens, obscure missing information, and trigger unnecessary retries.
-
-**Bouncer is a lightweight, local quality gate between web retrieval and your AI application.** It checks responses before they reach the model (about 40 µs for a typical page), returns an explainable verdict, and lets your application decide whether to proceed.
-
-Bouncer detects unusable responses; it does not attempt to bypass access controls or solve CAPTCHAs.
-
-
-```mermaid
-flowchart LR
-    A[Web response] --> B{Bouncer}
-    B -->|Pass| C[LLM / Agent]
-    B -->|Block| D[Short verdict]
-    B -->|Warn| E[Content + finding]
-    classDef gate fill:#0f766e,stroke:#14b8a6,color:#fff
-    class B gate
-```
-
-### A check in a few lines
+[![Release](https://img.shields.io/github/v/release/JustinYu092/bouncer?style=flat-square&color=0d9488)](https://github.com/JustinYu092/bouncer/releases)　[Install](#get-started) · [Python API](#three-ways-to-use-it) · [Benchmarks](#accuracy)
 
 ```python
 from bouncer import check
@@ -47,6 +13,14 @@ if v.ok:
 else:
     print(v)   # BLOCK blocked (0.97): Cloudflare "checking your browser" challenge page
 ```
+
+## Why Bouncer?
+
+An HTTP `200 OK` does not guarantee useful content. A scraper or search API can return a Cloudflare challenge, CAPTCHA, login wall, cookie banner, or empty JavaScript app shell instead of the page you asked for. Passing that response to an LLM can waste tokens, obscure missing information, and trigger unnecessary retries.
+
+**Bouncer is a lightweight, local quality gate between web retrieval and your AI application.** It checks responses before they reach the model (about 40 µs for a typical page), returns an explainable verdict, and lets your application decide whether to proceed.
+
+Bouncer detects unusable responses; it does not attempt to bypass access controls or solve CAPTCHAs.
 
 | Local by design | Extensible rules | Conservative detection |
 | :--- | :--- | :--- |
@@ -63,7 +37,8 @@ else:
 
 Choose the integration that fits your workflow.
 
-### Connect via MCP
+<details>
+<summary><strong>Connect via MCP</strong></summary>
 
 Claude Code, Cursor, Windsurf or any MCP client. Needs [uv](https://docs.astral.sh/uv/).
 
@@ -80,7 +55,10 @@ Other clients, in their MCP config:
 
 Tools: `check_content` (check fetched HTML/markdown/text), `check_file` (check a saved page), `list_rules`.
 
-### Claude plugin
+</details>
+
+<details>
+<summary><strong>Claude plugin</strong></summary>
 
 Two skills plus the MCP server:
 
@@ -89,7 +67,10 @@ Two skills plus the MCP server:
 /plugin install bouncer@bouncer
 ```
 
-### Skills only
+</details>
+
+<details>
+<summary><strong>Skills only</strong></summary>
 
 Claude Code, Codex, Cursor and other agents that read skills:
 
@@ -97,7 +78,10 @@ Claude Code, Codex, Cursor and other agents that read skills:
 npx skills add JustinYu092/bouncer
 ```
 
-### Command line
+</details>
+
+<details>
+<summary><strong>Command line</strong></summary>
 
 No install required:
 
@@ -105,18 +89,26 @@ No install required:
 uvx --from git+https://github.com/JustinYu092/bouncer bouncer check page.html --url https://example.com
 ```
 
-### Python library
+</details>
+
+<details>
+<summary><strong>Python library</strong></summary>
 
 ```bash
 pip install git+https://github.com/JustinYu092/bouncer
 ```
 
-### Your first prompt
+</details>
+
+<details>
+<summary><strong>Your first prompt</strong></summary>
 
 ```
 Scrape these five URLs, check each page with Bouncer before reading it, and summarize only
 the real pages. List the ones Bouncer rejected and why.
 ```
+
+</details>
 
 ## Three ways to use it
 
@@ -245,6 +237,16 @@ and live in `rules/sites/`. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## How it decides
 
+```mermaid
+flowchart LR
+    A[Web response] --> B{Bouncer}
+    B -->|Pass| C[LLM / Agent]
+    B -->|Block| D[Short verdict]
+    B -->|Warn| E[Content + finding]
+    classDef gate fill:#0f766e,stroke:#14b8a6,color:#fff
+    class B gate
+```
+
 1. Status code and known block headers (`cf-mitigated: challenge`)
 2. YAML rules, site-specific first
 3. App shells: script tags but almost no text
@@ -270,12 +272,3 @@ samples land in `corpus/` (see `.github/workflows/auto-release.yml`).
 
 [MIT](LICENSE).
 
----
-
-<div align="center">
-
-**Better inputs. Fewer wasted tokens.**
-
-[Report an issue](https://github.com/JustinYu092/bouncer/issues) · [View releases](https://github.com/JustinYu092/bouncer/releases) · [Contribute](CONTRIBUTING.md)
-
-</div>
